@@ -1,0 +1,46 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { setLocale } from '../dist/i18n.js';
+setLocale('zh-Hant');
+import { api as mock, demoComics } from '../dist/api.js';
+
+globalThis.MOYE_CONFIG = { mock: false, apiBase: '/api', perPage: 12 };
+const { api: remote, defaultPerPage } = await import('../dist/api.js?paging-tests');
+const calls = [];
+globalThis.fetch = async (url) => { calls.push(url); return { ok: true, status: 200, json: async () => ({ items: [] }) }; };
+const failure = async promise => { try { await promise; } catch (error) { return error; } assert.fail('expected rejection'); };
+
+test('/api/comics always sends page and per_page, defaulting to config.perPage', async () => {
+  assert.equal(defaultPerPage(), 12);
+  await remote.listComics(); assert.equal(calls.at(-1), '/api/comics?page=1&per_page=12');
+  await remote.listComics({ page: 3, perPage: 50 }); assert.equal(calls.at(-1), '/api/comics?page=3&per_page=50');
+  await remote.searchTag('奇幻', { page: 2 }); assert.equal(calls.at(-1), '/api/comics?tag=%E5%A5%87%E5%B9%BB&page=2&per_page=12');
+  await remote.listFavorites(); assert.equal(calls.at(-1), '/api/me/favorites');
+});
+
+test('invalid page or per_page is rejected before any request', async () => {
+  const before = calls.length;
+  for (const options of [{ page: 0 }, { page: 1.5 }, { page: '2' }, { perPage: 0 }, { perPage: 101 }, { perPage: NaN }]) {
+    const error = await failure(remote.listComics(options));
+    assert.equal(error.code, 'INVALID_PARAMETER'); assert.equal(error.status, 400);
+    assert.equal(error.details.field, 'page' in options ? 'page' : 'per_page');
+  }
+  assert.equal(calls.length, before);
+});
+
+test('mock mode slices the demo list by page and per_page', async () => {
+  assert.deepEqual((await mock.listComics({ page: 1, perPage: 4 })).items.map(c => c.id), demoComics.slice(0, 4).map(c => c.id));
+  assert.deepEqual((await mock.listComics({ page: 2, perPage: 4 })).items.map(c => c.id), demoComics.slice(4).map(c => c.id));
+  assert.equal((await mock.listComics({ page: 3, perPage: 4 })).items.length, 0);
+  assert.equal((await mock.searchTag('奇幻', { page: 1, perPage: 1 })).items.length, 1);
+});
+
+test('per_page from reading settings overrides config.perPage; invalid stored values are ignored', async () => {
+  const storage = new Map(); globalThis.localStorage = { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) };
+  try {
+    storage.set('moye:settings', JSON.stringify({ perPage: 45 }));
+    assert.equal(defaultPerPage(), 45);
+    await remote.listComics(); assert.equal(calls.at(-1), '/api/comics?page=1&per_page=45');
+    for (const perPage of [0, 48, 105, '25', null]) { storage.set('moye:settings', JSON.stringify({ perPage })); assert.equal(defaultPerPage(), 12); }
+  } finally { delete globalThis.localStorage; }
+});

@@ -1,0 +1,142 @@
+import { loadStored, saveStored } from './model.js';
+import { icon, hydrateIcons } from './icons.js';
+import { toApiError } from './errors.js';
+import { api, defaultPerPage } from './api.js';
+import { CHINESE_FLAGS, refreshFlags } from './language.js';
+import { t, LOCALES, locale, translateDom } from './i18n.js';
+export { icon, hydrateIcons };
+export const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export const safeImage = value => { try { const url = new URL(value, location.href); return ['https:', 'http:'].includes(url.protocol) ? escape(url.href) : ''; } catch { return ''; } };
+export const comicUrl = id => `comic.html?comic=${encodeURIComponent(id)}`;
+export const readerUrl = (id, page = 1) => `reader.html?comic=${encodeURIComponent(id)}#page=${page}`;
+// tag 為 { id, name }：查詢送 id，tag_name 只用來顯示標題
+export const tagUrl = tag => `./?tag=${encodeURIComponent(tag.id)}&tag_name=${encodeURIComponent(tag.name)}`;
+const stored = loadStored('moye:settings', {});
+// 每頁漫畫數設定以 5 為單位（5–100）
+const PER_PAGE_STEP = 5, PER_PAGE_MIN = 5, PER_PAGE_MAX = 100;
+const snapPerPage = value => Math.min(PER_PAGE_MAX, Math.max(PER_PAGE_MIN, Math.round(value / PER_PAGE_STEP) * PER_PAGE_STEP));
+const darkQuery = globalThis.matchMedia?.('(prefers-color-scheme: dark)');
+const colors = ['purple', 'blue', 'green', 'rose', 'amber'];
+// locale：'auto'（跟隨瀏覽器）或 LOCALES 裡的語言
+export const settings = { hand:stored?.hand === 'left' ? 'left' : 'right',theme:['light','dark'].includes(stored?.theme) ? stored.theme : 'auto',width:stored?.width === 'wide' ? 'wide' : 'normal',accent:colors.includes(stored?.accent) ? stored.accent : 'purple',user:typeof stored?.user === 'string' ? stored.user.trim().slice(0,64) : '',protect:stored?.protect === 'on' ? 'on' : 'off',chineseFlag:typeof stored?.chineseFlag === 'string' && Object.hasOwn(CHINESE_FLAGS,stored.chineseFlag) ? stored.chineseFlag : 'cn',perPage:Number.isInteger(stored?.perPage) && stored.perPage >= PER_PAGE_MIN && stored.perPage <= PER_PAGE_MAX && stored.perPage % PER_PAGE_STEP === 0 ? stored.perPage : null,locale:Object.hasOwn(LOCALES,stored?.locale ?? '') ? stored.locale : 'auto' };
+// theme 為 auto 時跟隨系統的深色模式設定
+export const resolvedTheme = () => settings.theme === 'auto' ? (darkQuery?.matches ? 'dark' : 'light') : settings.theme;
+// 目前登入的帳號（app.js 透過 mountUI 傳入）；登入頁為 null
+let account = null;
+let toastTimer;
+export function toast(message) { const node=document.querySelector('#toast');node.textContent=message;node.classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>node.classList.remove('visible'),3200); }
+export function applySettings() {
+  const {user,perPage,chineseFlag,locale,...display}=settings,theme=resolvedTheme();Object.assign(document.body.dataset,display,{theme});document.documentElement.dataset.theme=theme;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content',theme==='dark'?'#23252c':'#f4f5f8');
+  // 保護模式按鈕（頁首與閱讀頁 dock）：顯示「按下去會做什麼」
+  const protectLabel=t(settings.protect==='on'?'toggles.protectTurnOff':'toggles.protectTurnOn');
+  document.querySelectorAll('[data-ui="toggle-protect"]').forEach(button=>{button.innerHTML=icon(settings.protect==='on'?'eyeOff':'eye')+(button.classList.contains('dock-button')?`<span class="tooltip">${protectLabel}</span>`:'');button.setAttribute('aria-label',protectLabel);button.setAttribute('aria-pressed',String(settings.protect==='on'));if(!button.classList.contains('dock-button'))button.title=protectLabel;});
+  const themeButton=document.querySelector('[data-ui="toggle-theme"]');
+  if(themeButton){const label=t(theme==='dark'?'toggles.toLight':'toggles.toDark');themeButton.innerHTML=icon(theme==='dark'?'sun':'moon');themeButton.setAttribute('aria-label',label);themeButton.title=label;}
+  const switchButton=document.querySelector('[data-ui="switch-hand"]');
+  if(switchButton) {const toLeft=settings.hand==='right';switchButton.innerHTML=`${icon('switch')}<span>${t(toLeft?'toggles.handShortLeft':'toggles.handShortRight')}</span>`;switchButton.setAttribute('aria-label',t(toLeft?'toggles.handToLeft':'toggles.handToRight'));}
+  saveStored('moye:settings',settings);
+}
+export function openPanel(title, html) { document.querySelector('#panel-title').textContent=title;document.querySelector('#panel-content').innerHTML=html;const panel=document.querySelector('#panel');hydrateIcons(panel);if(!panel.open)panel.showModal(); }
+export function closePanel() { document.querySelector('#panel').close(); }
+// 錯誤畫面共用：request_id 小字、Retry-After 倒數（docs/api-errors.md 第 5 節）
+export const errorRef = error => error.requestId ? `<p class="error-ref">${escape(t('common.errorRef', { id: error.requestId }))}</p>` : '';
+const retryTimers = new WeakMap();
+export function holdRetry(button, seconds, label = t('common.reload')) {
+  if (!button) return;
+  clearTimeout(retryTimers.get(button));
+  let left = Math.ceil(seconds) || 0;
+  const tick = () => {
+    if (left <= 0) { button.disabled = false; button.textContent = label; return; }
+    button.disabled = true; button.textContent = t('common.retryIn', { seconds: left, label }); left--;
+    retryTimers.set(button, setTimeout(tick, 1000));
+  };
+  tick();
+}
+export function showError(container, raw) {
+  const error = toApiError(raw);
+  const title = t([401, 403, 404].includes(error.status) ? `errorTitle.${error.status}` : 'errorTitle.other');
+  container.innerHTML = `<div class="empty-state" role="alert"><h2>${title}</h2><p>${escape(error.message)}</p>${error.retryable ? `<button class="primary-button" data-ui="reload">${t('common.reload')}</button> ` : ''}<a class="${error.retryable ? 'quiet-button' : 'primary-button'}" href="./">${t('common.backHome')}</a>${errorRef(error)}</div>`;
+  if (error.retryable) holdRetry(container.querySelector('[data-ui="reload"]'), error.retryAfter);
+}
+export function tagLinks(tags) { return `<div class="tags">${tags.map(tag=>`<a class="tag" href="${escape(tagUrl(tag))}">${escape(tag.name)}</a>`).join('')}</div>`; }
+// 設定面板的暫存值：調整時只改 draft，按「儲存設定」才一次套用
+let draft = null;
+function segmented(key, label, options, current = draft[key]) { return `<div class="segmented" role="group" aria-label="${label}">${options.map(([value,name])=>`<button type="button" data-setting="${key}" data-value="${value}" aria-pressed="${String(current)===String(value)}">${name}</button>`).join('')}</div>`; }
+// 一個設定區塊：標題、說明（可省略）、控制項
+const group = (title, desc, control, extra = '') => `<div class="setting-group"${extra}><h3>${title}</h3>${desc ? `<p>${desc}</p>` : ''}${control}</div>`;
+export function showSettings() {
+  draft = { ...settings, perPage: snapPerPage(defaultPerPage()) };
+  const perPageText = t('settings.perPageValue', { count: draft.perPage });
+  const accountGroup = account ? `<div class="setting-group account-group"><h3>${t('settings.account')}</h3><p>${t('settings.signedInAs', { name: `<strong>${escape(account.username)}</strong>` })}</p><button type="button" class="quiet-button" data-ui="logout">${icon('logout')}${t('common.logout')}</button></div>` : '';
+  openPanel(t('settings.title'), `<form class="settings-form" data-form="settings">${accountGroup}`
+    + group(t('settings.locale'), '', segmented('locale', t('settings.locale'), [['auto', t('settings.localeAuto')], ...Object.entries(LOCALES).map(([value, { name }]) => [value, name])]))
+    + group(t('settings.hand'), t('settings.handDesc'), segmented('hand', t('settings.hand'), [['left', t('settings.handLeft')], ['right', t('settings.handRight')]]))
+    + group(t('settings.protect'), t('settings.protectDesc'), segmented('protect', t('settings.protect'), [['off', t('settings.protectOff')], ['on', t('settings.protectOn')]]))
+    + group(t('settings.theme'), t('settings.themeDesc'), segmented('theme', t('settings.theme'), [['auto', t('settings.themeAuto')], ['light', t('settings.themeLight')], ['dark', t('settings.themeDark')]]))
+    + `<div class="setting-group"><h3 id="accent-title">${t('settings.accent')}</h3><div class="theme-options" role="group" aria-labelledby="accent-title">${colors.map(value=>`<button type="button" class="theme-option" data-setting="accent" data-value="${value}" aria-pressed="${draft.accent===value}"><span class="theme-swatch" aria-hidden="true">${icon('check')}</span><span>${t(`colors.${value}`)}</span></button>`).join('')}</div></div>`
+    + group(t('settings.width'), t('settings.widthDesc'), segmented('width', t('settings.width'), [['normal', t('settings.widthNormal')], ['wide', t('settings.widthWide')]]))
+    + group(t('settings.chineseFlag'), t('settings.chineseFlagDesc'), `<div class="segmented flag-options" role="group" aria-label="${t('settings.chineseFlag')}">${Object.entries(CHINESE_FLAGS).map(([value,flag])=>`<button type="button" data-setting="chineseFlag" data-value="${value}" aria-pressed="${draft.chineseFlag===value}"><span class="lang-flag" aria-hidden="true">${flag.html}</span>${flag.label}</button>`).join('')}</div>`)
+    + group(t('settings.perPage'), t('settings.perPageDesc'), `<div class="range-setting"><input id="per-page" type="range" min="${PER_PAGE_MIN}" max="${PER_PAGE_MAX}" step="${PER_PAGE_STEP}" value="${draft.perPage}" aria-label="${t('settings.perPage')}" aria-valuetext="${perPageText}"><output for="per-page" id="per-page-value">${perPageText}</output></div>`)
+    + `<div class="setting-group"><h3><label for="user-name">${t('settings.user')}</label></h3><p>${t('settings.userDesc')}</p><input class="user-input" id="user-name" name="user" maxlength="64" autocomplete="username" placeholder="${t('settings.userPlaceholder')}" value="${escape(draft.user)}"></div>`
+    + `<button type="button" class="quiet-button" data-ui="shortcuts">${icon('keyboard')}${t('settings.shortcuts')}</button><div class="settings-actions"><button type="button" class="quiet-button" data-ui="close">${t('common.cancel')}</button><button type="submit" class="primary-button">${t('settings.save')}</button></div></form>`);
+}
+// 一次套用設定面板的所有變更
+function saveSettings(next) {
+  const perPageChanged=next.perPage!==defaultPerPage(), userChanged=next.user!==settings.user, localeChanged=next.locale!==settings.locale;
+  if(!perPageChanged)next.perPage=settings.perPage; // 沒動滑桿就不把預設值寫進設定
+  Object.assign(settings,next);draft=null;applySettings();refreshFlags();closePanel();
+  // 主頁清單（非收藏）改用新的每頁筆數：從第 1 頁重新載入，並移除網址上覆寫用的 per_page
+  const url=new URL(location.href);
+  if(perPageChanged&&document.body.dataset.view==='home'&&url.searchParams.get('favorites')!=='1'){url.searchParams.delete('page');url.searchParams.delete('per_page');location.assign(url);return;}
+  // 換語言：整頁的文字都要重畫，直接重新載入最簡單可靠
+  if(localeChanged){location.reload();return;}
+  toast(userChanged?(settings.user?t('settings.savedUser',{name:settings.user}):t('settings.userCleared')):t('settings.saved'));
+}
+// 登入頁的語言選單：立即儲存並重新載入
+export function changeLocale(value) {
+  settings.locale = Object.hasOwn(LOCALES, value) ? value : 'auto';
+  applySettings(); location.reload();
+}
+// 登出後回到登入頁；失敗（例如連不上）就留在原頁提示
+async function logout() {
+  try { await api.logout(); location.replace('login.html'); }
+  catch (raw) { toast(t('toggles.logoutFailed', { message: toApiError(raw).message })); }
+}
+// 品牌名稱：中文介面附上小字 moye，英文介面名稱本身就是 Moye
+export const brandName = () => `${t('app.name')}${locale() === 'en' ? '' : '<span class="brand-en">moye</span>'}`;
+const SHORTCUTS = [['next','↓','→','Space'],['previous','↑','←'],['detail','Home'],['last','End'],['overview','G'],['favorite','F'],['hand','H'],['protect','B'],['close','Esc']];
+export function mountUI(user = null) {
+  account = user;
+  translateDom();
+  const header=document.querySelector('#site-header');
+  if(header)header.innerHTML=`<a class="brand" href="./" aria-label="${t('app.homeLabel')}"><span class="brand-icon">${icon('book')}</span><span>${brandName()}</span></a><nav class="header-actions" aria-label="${t('header.nav')}"><a class="library-button" href="./?favorites=1">${icon('library')}<span>${t('header.library')}</span></a><button class="icon-button" data-ui="toggle-protect"></button><button class="icon-button" data-ui="toggle-theme"></button><button class="icon-button" data-ui="settings" aria-label="${t('settings.title')}">${icon('sliders')}</button>${account ? `<span class="account-chip" title="${escape(t('header.signedInAs', { name: account.username }))}">${icon('user')}<span>${escape(account.username)}</span></span><button class="icon-button" data-ui="logout" aria-label="${t('common.logout')}" title="${t('common.logout')}">${icon('logout')}</button>` : ''}</nav>`;
+  document.body.insertAdjacentHTML('beforeend',`<dialog id="panel" aria-labelledby="panel-title"><div class="panel-header"><h2 id="panel-title"></h2><button class="icon-button" data-ui="close" aria-label="${t('common.close')}">${icon('close')}</button></div><div id="panel-content"></div></dialog><div class="toast" id="toast" role="status" aria-live="polite"></div><div id="page-announcement" class="sr-only" aria-live="polite"></div>`);
+  applySettings();
+  darkQuery?.addEventListener?.('change',()=>{if(settings.theme==='auto')applySettings();});
+  document.addEventListener('click',event=>{
+    const setting=event.target.closest('[data-setting]');
+    if(setting&&draft){draft[setting.dataset.setting]=setting.dataset.value;setting.parentElement.querySelectorAll('button').forEach(button=>button.setAttribute('aria-pressed',String(button===setting)));return;}
+    const action=event.target.closest('[data-ui]')?.dataset.ui;
+    if(action==='settings')showSettings();
+    if(action==='close')closePanel();
+    if(action==='logout')logout();
+    if(action==='reload')location.reload();
+    if(action==='toggle-protect'){settings.protect=settings.protect==='on'?'off':'on';applySettings();toast(t(settings.protect==='on'?'toggles.protectOnToast':'toggles.protectOffToast'));}
+    if(action==='toggle-theme'){settings.theme=resolvedTheme()==='dark'?'light':'dark';applySettings();toast(t(settings.theme==='dark'?'toggles.darkToast':'toggles.lightToast'));}
+    if(action==='switch-hand'){settings.hand=settings.hand==='left'?'right':'left';applySettings();toast(t(settings.hand==='left'?'toggles.handLeftToast':'toggles.handRightToast'));}
+    if(action==='shortcuts')openPanel(t('shortcuts.title'),`<p class="panel-note">${t('shortcuts.note')}</p><dl class="shortcuts">${SHORTCUTS.map(([key,...keys])=>`<div><dt>${t(`shortcuts.${key}`)}</dt><dd>${keys.map(k=>`<kbd>${k}</kbd>`).join('')}</dd></div>`).join('')}</dl>`);
+  });
+  document.addEventListener('input',event=>{
+    if(event.target.id!=='per-page'||!draft)return;
+    draft.perPage=snapPerPage(Number(event.target.value));
+    const text=t('settings.perPageValue',{count:draft.perPage});
+    document.querySelector('#per-page-value').textContent=text;event.target.setAttribute('aria-valuetext',text);
+  });
+  document.addEventListener('submit',event=>{
+    if(event.target.dataset?.form!=='settings'||!draft)return;
+    event.preventDefault();
+    saveSettings({...draft,user:String(new FormData(event.target).get('user')??'').trim().slice(0,64)});
+  });
+  const panel=document.querySelector('#panel');panel.addEventListener('click',event=>{if(event.target===panel){const rect=panel.getBoundingClientRect();if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)closePanel();}});
+}

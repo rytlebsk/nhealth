@@ -1,0 +1,6 @@
+# 把 C runtime 靜態連結進 exe，別人電腦沒有安裝 VC++ runtime 也能執行
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
+
+[env]
+NHEALTH_DATA_DIR = { value = "dev-data", relative = true }

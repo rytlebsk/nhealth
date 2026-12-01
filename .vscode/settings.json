@@ -1,0 +1,6 @@
+{
+  // 關閉 rust-analyzer 內部 log「inference diagnostic in desugared expr」（來自 hir::diagnostics），其餘 log 仍維持 error 等級
+  "rust-analyzer.server.extraEnv": {
+    "RA_LOG": "error,hir::diagnostics=off"
+  }
+}

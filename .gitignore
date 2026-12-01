@@ -1,0 +1,18 @@
+# 個人工具設定（Claude、OpenAI 託管）
+.claude/
+.openai/
+.DS_Store
+# 個人筆記，不推
+/other_docs/
+
+# 後端
+/backend/target/
+# 任何位置的 .env 都不推（裡面有 RESOURCE_URL 等設定）
+.env
+# cargo run 用的開發資料：config.json 存著 API key
+/backend/dev-data/
+/backend/nhealth.db*
+
+# 前端
+node_modules/
+*.zip
