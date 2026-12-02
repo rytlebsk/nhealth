@@ -14,7 +14,7 @@ export default {
   errorTitle: { 401: '需要登入', 403: '沒有權限', 404: '找不到內容', other: '暫時無法載入' },
   colors: { purple: '紫藤', blue: '海藍', green: '青竹', rose: '玫瑰', amber: '琥珀' },
   languages: { japanese: '日文', english: '英文', chinese: '中文', ukrainian: '烏克蘭文', hebrew: '希伯來文', arabic: '阿拉伯文' },
-  flags: { cn: '中華人民共和國', tw: '中華民國', qing: '大清黃龍旗', beiyang: '北洋五色旗' },
+  flags: { cn: '五星紅旗', tw: '青天白日滿地紅旗', qing: '大清黃龍旗', beiyang: '北洋五色旗' },
   settings: {
     title: '閱讀設定', account: '帳號', signedInAs: '目前登入：{name}',
     locale: '介面語言', localeAuto: '跟隨瀏覽器',

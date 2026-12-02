@@ -15,7 +15,7 @@ export default {
   errorTitle: { 401: 'Sign-in required', 403: 'No permission', 404: 'Not found', other: "Couldn't load" },
   colors: { purple: 'Wisteria', blue: 'Ocean', green: 'Bamboo', rose: 'Rose', amber: 'Amber' },
   languages: { japanese: 'Japanese', english: 'English', chinese: 'Chinese', ukrainian: 'Ukrainian', hebrew: 'Hebrew', arabic: 'Arabic' },
-  flags: { cn: "People's Republic of China", tw: 'Republic of China (Taiwan)', qing: 'Qing Yellow Dragon Flag', beiyang: 'Beiyang Five-Colored Flag' },
+  flags: { cn: 'Five-starred Red Flag', tw: 'Blue Sky, White Sun, and a Wholly Red Earth', qing: 'Qing Yellow Dragon Flag', beiyang: 'Beiyang Five-Colored Flag' },
   settings: {
     title: 'Settings', account: 'Account', signedInAs: 'Signed in as {name}',
     locale: 'Language', localeAuto: 'Browser default',

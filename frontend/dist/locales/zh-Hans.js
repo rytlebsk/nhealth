@@ -14,7 +14,7 @@ export default {
   errorTitle: { 401: '需要登录', 403: '没有权限', 404: '找不到内容', other: '暂时无法加载' },
   colors: { purple: '紫藤', blue: '海蓝', green: '青竹', rose: '玫瑰', amber: '琥珀' },
   languages: { japanese: '日文', english: '英文', chinese: '中文', ukrainian: '乌克兰文', hebrew: '希伯来文', arabic: '阿拉伯文' },
-  flags: { cn: '中华人民共和国', tw: '中华民国', qing: '大清黄龙旗', beiyang: '北洋五色旗' },
+  flags: { cn: '五星红旗', tw: '青天白日满地红旗', qing: '大清黄龙旗', beiyang: '北洋五色旗' },
   settings: {
     title: '阅读设置', account: '账号', signedInAs: '当前登录：{name}',
     locale: '界面语言', localeAuto: '跟随浏览器',
