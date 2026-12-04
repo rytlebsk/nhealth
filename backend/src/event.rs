@@ -42,7 +42,6 @@ impl Event {
             None => None,
         };
 
-        // get client & cdn
         let client = &state.client;
 
         let result = match tag {

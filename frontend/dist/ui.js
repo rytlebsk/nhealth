@@ -4,6 +4,7 @@ import { toApiError } from './errors.js';
 import { api, defaultPerPage } from './api.js';
 import { CHINESE_FLAGS, refreshFlags } from './language.js';
 import { t, LOCALES, locale, translateDom } from './i18n.js';
+import { isLoopbackHost } from './logs-model.js';
 export { icon, hydrateIcons };
 export const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const safeImage = value => { try { const url = new URL(value, location.href); return ['https:', 'http:'].includes(url.protocol) ? escape(url.href) : ''; } catch { return ''; } };
@@ -79,7 +80,8 @@ export function showSettings() {
     + group(t('settings.chineseFlag'), t('settings.chineseFlagDesc'), `<div class="segmented flag-options" role="group" aria-label="${t('settings.chineseFlag')}">${Object.entries(CHINESE_FLAGS).map(([value,flag])=>`<button type="button" data-setting="chineseFlag" data-value="${value}" aria-pressed="${draft.chineseFlag===value}"><span class="lang-flag" aria-hidden="true">${flag.html}</span>${flag.label}</button>`).join('')}</div>`)
     + group(t('settings.perPage'), t('settings.perPageDesc'), `<div class="range-setting"><input id="per-page" type="range" min="${PER_PAGE_MIN}" max="${PER_PAGE_MAX}" step="${PER_PAGE_STEP}" value="${draft.perPage}" aria-label="${t('settings.perPage')}" aria-valuetext="${perPageText}"><output for="per-page" id="per-page-value">${perPageText}</output></div>`)
     + `<div class="setting-group"><h3><label for="user-name">${t('settings.user')}</label></h3><p>${t('settings.userDesc')}</p><input class="user-input" id="user-name" name="user" maxlength="64" autocomplete="username" placeholder="${t('settings.userPlaceholder')}" value="${escape(draft.user)}"></div>`
-    + `<button type="button" class="quiet-button" data-ui="shortcuts">${icon('keyboard')}${t('settings.shortcuts')}</button><div class="settings-actions"><button type="button" class="quiet-button" data-ui="close">${t('common.cancel')}</button><button type="submit" class="primary-button">${t('settings.save')}</button></div></form>`);
+    // 日誌 API 只接受本機連線，用區網網址開的頁面不顯示入口
+    + `<div class="settings-links"><button type="button" class="quiet-button" data-ui="shortcuts">${icon('keyboard')}${t('settings.shortcuts')}</button>${isLoopbackHost() ? `<a class="quiet-button" href="logs.html">${icon('terminal')}${t('logs.open')}</a>` : ''}</div><div class="settings-actions"><button type="button" class="quiet-button" data-ui="close">${t('common.cancel')}</button><button type="submit" class="primary-button">${t('settings.save')}</button></div></form>`);
 }
 // 一次套用設定面板的所有變更
 function saveSettings(next) {

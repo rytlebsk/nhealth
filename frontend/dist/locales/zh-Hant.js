@@ -6,7 +6,7 @@ export default {
     retryIn: '{seconds} 秒後可{label}', errorRef: '錯誤代碼：{id}',
   },
   page: {
-    homeSkip: '跳至漫畫清單', detailSkip: '跳至漫畫資料', readerSkip: '跳至漫畫',
+    homeSkip: '跳至漫畫清單', logsSkip: '跳至日誌', detailSkip: '跳至漫畫資料', readerSkip: '跳至漫畫',
     detailTitle: '漫畫資料', readerTitle: '閱讀', readerArea: '漫畫閱讀區',
     loadingComics: '正在載入漫畫…', loadingDetail: '正在載入漫畫資料…', checkingLogin: '正在確認登入狀態…',
   },
@@ -81,7 +81,18 @@ export default {
   invalid: {
     data: '資料格式不正確，請稍後再試', comic: '漫畫資料格式不正確', pageCount: '漫畫頁數格式不正確',
     coverOrTags: '漫畫封面或標籤格式不正確', image: '圖片資料格式不正確', account: '帳號資料格式不正確',
-    favorite: '收藏狀態格式不正確', page: '頁碼不正確', perPage: '每頁筆數不正確',
+    favorite: '收藏狀態格式不正確', page: '頁碼不正確', perPage: '每頁筆數不正確', logs: '日誌格式不正確',
+  },
+  logs: {
+    title: '伺服器日誌', open: '查看伺服器日誌', lead: '即時顯示伺服器的紀錄。只保留最近 {max} 筆，關掉伺服器就會清空。',
+    status: { connecting: '連線中…', live: '即時更新中', reconnecting: '連線中斷，重新連線中…', closed: '已停止更新' },
+    levels: '等級篩選', level: { error: '錯誤', warn: '警告', info: '資訊', debug: '除錯' },
+    search: '搜尋日誌', searchPlaceholder: '搜尋訊息內容', follow: '自動捲動', copy: '複製', download: '下載',
+    listLabel: '日誌列表', count: '顯示 {shown} / {total} 筆', empty: '目前還沒有日誌', noMatch: '沒有符合篩選條件的日誌',
+    skipped: '有 {count} 筆日誌來不及顯示，已略過',
+    copied: '已複製 {count} 筆日誌', copyFailed: '無法使用剪貼簿，請改用下載', nothing: '沒有可以匯出的日誌',
+    localOnlyTitle: '只能在伺服器電腦上查看', localOnly: '日誌只能在執行伺服器的那台電腦上查看。', localOnlyHint: '請在那台電腦上用 {url} 打開這一頁。',
+    streamFailed: '無法連上日誌串流。',
   },
   // 依 HTTP 狀態碼的預設訊息（後端沒回規範格式時使用）
   http: {

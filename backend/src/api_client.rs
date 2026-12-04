@@ -62,17 +62,21 @@ pub struct NClient {
 
 impl NClient {
     pub fn new(api_key: &str) -> anyhow::Result<Self> {
-
         let mut header_map = HeaderMap::new();
         header_map.insert(
             AUTHORIZATION,
             HeaderValue::from_str(format!("Key {}", api_key).as_str())?,
         );
-        header_map.insert("User-Agent", HeaderValue::from_static("nhealth/0.1"));
+        header_map.insert(
+            "User-Agent",
+            HeaderValue::from_static(concat!("nhealth/", env!("CARGO_PKG_VERSION"))),
+        );
 
         let client = Client::builder()
             .default_headers(header_map)
-            .timeout(Duration::from_secs(config::settings().upstream_timeout_secs))
+            .timeout(Duration::from_secs(
+                config::settings().upstream_timeout_secs,
+            ))
             .build()?;
 
         Ok(NClient {
@@ -195,10 +199,7 @@ impl NClient {
 
                 let start = Instant::now();
                 let limit = Duration::from_secs(config::settings().cdn_connect_timeout_secs);
-                let stream = timeout(limit, TcpStream::connect(addr))
-                    .await
-                    .ok()?
-                    .ok()?;
+                let stream = timeout(limit, TcpStream::connect(addr)).await.ok()?.ok()?;
 
                 let rtt = start.elapsed();
                 drop(stream); // 連上就關掉
@@ -209,7 +210,7 @@ impl NClient {
 
         while let Some(result) = set.join_next().await {
             if let Ok(Some((server, rtt))) = result {
-                println!("fastest cdn: {server} ({rtt:?})");
+                crate::info!("Fastest CDN: {server} ({rtt:?})");
                 return Some(server);
             }
         }

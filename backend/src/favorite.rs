@@ -150,12 +150,12 @@ impl Favorite {
         while let Some(res) = set.join_next().await {
             match res {
                 Ok(Err(id)) => failed.push(id),
-                Err(e) => eprintln!("panicked: {e}"),
+                Err(e) => crate::error!("Favorite refresh task panicked: {e}"),
                 Ok(Ok(())) => {}
             }
         }
         if !failed.is_empty() {
-            eprintln!("failed to fetch: {:?}", failed);
+            crate::warn!("Favorite refresh failed for comics: {failed:?}");
         }
     }
 

@@ -6,7 +6,7 @@ export default {
     retryIn: '{seconds} 秒后可{label}', errorRef: '错误代码：{id}',
   },
   page: {
-    homeSkip: '跳至漫画列表', detailSkip: '跳至漫画资料', readerSkip: '跳至漫画',
+    homeSkip: '跳至漫画列表', logsSkip: '跳至日志', detailSkip: '跳至漫画资料', readerSkip: '跳至漫画',
     detailTitle: '漫画资料', readerTitle: '阅读', readerArea: '漫画阅读区',
     loadingComics: '正在加载漫画…', loadingDetail: '正在加载漫画资料…', checkingLogin: '正在确认登录状态…',
   },
@@ -81,7 +81,18 @@ export default {
   invalid: {
     data: '数据格式不正确，请稍后再试', comic: '漫画资料格式不正确', pageCount: '漫画页数格式不正确',
     coverOrTags: '漫画封面或标签格式不正确', image: '图片数据格式不正确', account: '账号数据格式不正确',
-    favorite: '收藏状态格式不正确', page: '页码不正确', perPage: '每页条数不正确',
+    favorite: '收藏状态格式不正确', page: '页码不正确', perPage: '每页条数不正确', logs: '日志格式不正确',
+  },
+  logs: {
+    title: '服务器日志', open: '查看服务器日志', lead: '实时显示服务器的记录。只保留最近 {max} 条，关闭服务器后就会清空。',
+    status: { connecting: '连接中…', live: '实时更新中', reconnecting: '连接中断，正在重新连接…', closed: '已停止更新' },
+    levels: '级别筛选', level: { error: '错误', warn: '警告', info: '信息', debug: '调试' },
+    search: '搜索日志', searchPlaceholder: '搜索消息内容', follow: '自动滚动', copy: '复制', download: '下载',
+    listLabel: '日志列表', count: '显示 {shown} / {total} 条', empty: '目前还没有日志', noMatch: '没有符合筛选条件的日志',
+    skipped: '有 {count} 条日志来不及显示，已跳过',
+    copied: '已复制 {count} 条日志', copyFailed: '无法使用剪贴板，请改用下载', nothing: '没有可以导出的日志',
+    localOnlyTitle: '只能在服务器电脑上查看', localOnly: '日志只能在运行服务器的那台电脑上查看。', localOnlyHint: '请在那台电脑上用 {url} 打开这一页。',
+    streamFailed: '无法连接日志流。',
   },
   http: {
     400: '请求内容不正确', 401: '请登录后再试一次', 403: '你没有权限进行这个操作',
