@@ -3,6 +3,7 @@ use crate::auth::Auth;
 use crate::config::Config;
 use crate::event::Event;
 use crate::favorite::Favorite;
+use crate::logger::Logger;
 use crate::state::AppState;
 use anyhow::Context;
 use axum::{
@@ -11,6 +12,7 @@ use axum::{
 };
 use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePool};
 use std::net::Ipv4Addr;
+use std::net::SocketAddr;
 use std::path::Path;
 
 #[tokio::main]
@@ -52,21 +54,30 @@ async fn run() -> anyhow::Result<()> {
                 .delete(Favorite::set_favorite),
         )
         .route("/api/me/favorites", get(Favorite::get_my_favorites))
-        // 前端和 API 在同一個網址，不需要 CORS
+        .route("/api/logs", get(Logger::get_logs))
+        .route("/api/logs/stream", get(Logger::stream_logs))
         .fallback(web::static_file)
         .with_state(state);
 
     let settings = config::settings();
     let port = match std::env::var("PORT") {
-        Ok(port) => port.parse::<u16>().context("PORT must be a number from 0 to 65535")?,
+        Ok(port) => port
+            .parse::<u16>()
+            .context("PORT must be a number from 0 to 65535")?,
         Err(_) => settings.port,
     };
 
     // 0.0.0.0：接受區網上其他裝置的連線；127.0.0.1：只有這台電腦能連
-    let host = if settings.lan { Ipv4Addr::UNSPECIFIED } else { Ipv4Addr::LOCALHOST };
+    let host = if settings.lan {
+        Ipv4Addr::UNSPECIFIED
+    } else {
+        Ipv4Addr::LOCALHOST
+    };
     let listener = tokio::net::TcpListener::bind((host, port))
         .await
-        .with_context(|| format!("Cannot use port {port}; another nhealth may already be running"))?;
+        .with_context(|| {
+            format!("Cannot use port {port}; another nhealth may already be running")
+        })?;
 
     println!("\nnhealth is running");
     println!("  Local: http://127.0.0.1:{port}");
@@ -77,7 +88,11 @@ async fn run() -> anyhow::Result<()> {
     }
     println!("Close this window to stop the server\n");
 
-    axum::serve(listener, app).await?;
+    axum::serve(
+        listener,
+        app.into_make_service_with_connect_info::<SocketAddr>(),
+    )
+    .await?;
     Ok(())
 }
 
@@ -91,7 +106,9 @@ fn print_lan_urls(port: u16) {
 
     let mut found = false;
     for (name, ip) in interfaces {
-        let std::net::IpAddr::V4(ip) = ip else { continue };
+        let std::net::IpAddr::V4(ip) = ip else {
+            continue;
+        };
         if ip.is_private() {
             println!("  LAN:   http://{ip}:{port} ({name})");
             found = true;
@@ -111,7 +128,10 @@ async fn open_db(dir: &Path) -> anyhow::Result<SqlitePool> {
     let db = SqlitePool::connect_with(opts)
         .await
         .context("Cannot open the database")?;
-    sqlx::migrate!().run(&db).await.context("Database upgrade failed")?;
+    sqlx::migrate!()
+        .run(&db)
+        .await
+        .context("Database upgrade failed")?;
     Ok(db)
 }
 
@@ -170,5 +190,6 @@ mod config;
 mod error_handler;
 mod event;
 mod favorite;
+mod logger;
 mod state;
 mod web;

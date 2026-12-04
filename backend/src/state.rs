@@ -97,7 +97,7 @@ impl AppState {
                     }
                     Err(e) => {
                         state.cdn.write().unwrap().fetched_at += Duration::from_secs(60); // 60 sec after will retry fetch
-                        eprintln!("CDN refresh failed, keep old one: {e:?}")
+                        crate::warn!("CDN refresh failed, keeping the old one: {e:?}");
                     }
                 }
                 state.refreshing.store(false, Ordering::Release);

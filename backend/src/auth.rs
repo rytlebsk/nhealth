@@ -1,11 +1,13 @@
+use std::net::SocketAddr;
+
 use crate::config;
 use crate::error_handler::{ApiError, ErrorCode};
 use crate::state::AppState;
 use argon2::password_hash::{PasswordVerifier, phc::PasswordHash};
 use argon2::{Argon2, PasswordHasher};
 use axum::Json;
-use axum::extract::FromRequestParts;
 use axum::extract::State;
+use axum::extract::{ConnectInfo, FromRequestParts};
 use axum::http::request::Parts;
 use axum::response::IntoResponse;
 use axum_extra::extract::cookie::{Cookie, CookieJar, SameSite};
@@ -24,6 +26,9 @@ pub struct CurrentUser {
     pub id: i64,
     pub username: String,
 }
+
+#[derive(Deserialize)]
+pub struct LocalOnly {}
 
 impl Auth {
     pub async fn register(
@@ -182,6 +187,27 @@ impl FromRequestParts<AppState> for CurrentUser {
             Ok(Some((id, username))) => Ok(CurrentUser { id, username }),
             Ok(None) => Err(ApiError::new(ErrorCode::Unauthorized)),
             Err(_) => Err(ApiError::new(ErrorCode::InternalError)),
+        }
+    }
+}
+
+impl FromRequestParts<AppState> for LocalOnly {
+    type Rejection = ApiError;
+    async fn from_request_parts(
+        parts: &mut Parts,
+        _state: &AppState,
+    ) -> Result<Self, Self::Rejection> {
+        let src = parts.extensions.get::<ConnectInfo<SocketAddr>>();
+
+        match src {
+            Some(ConnectInfo(addr)) => {
+                if addr.ip().is_loopback() {
+                    Ok(LocalOnly {})
+                } else {
+                    Err(ApiError::new(ErrorCode::Forbidden))
+                }
+            }
+            _ => Err(ApiError::new(ErrorCode::InternalError)),
         }
     }
 }

@@ -21,8 +21,11 @@ npm test
 | 漫畫資料 | `/comic.html?comic=:id` | 封面、作品名稱、作者、簡介、章節、頁數、tags、收藏、開始／繼續閱讀 |
 | 閱讀 | `/reader.html?comic=:id#page=1` | 漫畫圖片與單邊 dock，沒有頁首、標題、資料區或頁尾 |
 | 登入／註冊 | `/login.html?next=:path`（`#register` 開啟註冊） | 帳號密碼登入或建立帳號，成功後回到 `next` 指定的頁面 |
+| 伺服器日誌 | `/logs.html` | 即時日誌（SSE），等級篩選、搜尋、自動捲動、複製／下載；只能在伺服器那台電腦用 `127.0.0.1`／`localhost` 開啟 |
 
 **全站需要登入。** 每一頁載入時先呼叫 `GET /api/me`；回 401 就導向 `login.html?next=<目前網址>`。之後任何請求回 401（例如 session 過期）也會導向登入頁，但登入表單的「帳號或密碼錯誤」（`INVALID_CREDENTIALS`）除外。`next` 只接受同網站、非登入頁的路徑。頁首顯示目前帳號與登出按鈕；閱讀頁沒有頁首，從「閱讀設定 → 帳號」登出。
+
+**伺服器日誌頁不需要登入**（後端只檢查是不是本機連線）。用 `/api/logs/stream` 接收：每次（重新）連上都會重送快照，所以 `onopen` 時先清空；連線中斷時瀏覽器自己重連，被拒絕（`403`）時改打一次 `GET /api/logs` 讀錯誤代碼，顯示「只能在伺服器電腦上查看」。畫面最多 1000 筆；`id` 跳號時顯示「有 N 筆來不及顯示」。`message` 一律英文、不翻譯，只用 `textContent` 顯示。閱讀設定面板只在本機網址顯示「查看伺服器日誌」入口。
 
 首頁 `?tag=奇幻` 顯示標籤搜尋結果，`?favorites=1` 顯示收藏清單，兩者仍使用主頁 grid。閱讀頁 dock 的「回到封面與資料」返回第二頁，「回到主頁」返回第一頁。「查看標籤」使用對話框，平常閱讀畫面維持乾淨。
 
@@ -77,6 +80,8 @@ window.MOYE_CONFIG = {
 | GET | `/api/comics/:id/favorite?user=:name` | `{ "favorite": true }` |
 | PUT | `/api/comics/:id/favorite?user=:name` | 收藏，JSON 或 204 |
 | DELETE | `/api/comics/:id/favorite?user=:name` | 取消收藏，JSON 或 204 |
+| GET | `/api/logs` | `{ "items": [Log] }`，日誌快照；非本機連線 403 `FORBIDDEN` |
+| GET | `/api/logs/stream` | SSE，每個事件的 `data` 是一筆 `Log` `{ id, time, level, message }` |
 
 收藏相關 API 會附上 `user` 查詢參數（URL encode）。名稱來自「閱讀設定 → 使用者名稱」，存於 `moye:settings`；未填寫時使用 `config.js` 的 `userName`，兩者皆空則不附參數。示範模式下收藏也會依使用者名稱分開儲存。
 
@@ -137,6 +142,7 @@ API 呼叫集中於 `dist/api.js`。ID 與 tags 皆 URL encode；使用 cookie�
 - `app.js`：共用初始化、登入檢查與按頁載入模組。
 - `login.html`、`login.js`、`auth.js`：登入／註冊頁，以及帳號驗證規則與 `next` 導向檢查（與後端 `auth.rs` 一致：帳號 1–32 字、註冊密碼至少 8 位元組）。
 - `catalog.js`、`detail.js`、`reader.js`：各頁功能。
+- `logs.html`、`logs.js`、`logs-model.js`：伺服器日誌頁；`logs-model.js` 是不碰 DOM 的篩選、格式化與跳號判斷（有測試）。
 - `ui.js`：導覽、設定、對話框、主題、URL 工具。
 - `favorite.js`：資料頁與閱讀頁共用收藏邏輯。
 - `api.js`、`model.js`：資料存取、驗證、儲存與頁數邊界。

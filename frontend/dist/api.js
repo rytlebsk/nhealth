@@ -311,4 +311,13 @@ export const api = {
       );
     return request(`/comics?tag=${encodeURIComponent(tag)}&${paged.query}`);
   },
+  // 伺服器日誌快照（只接受本機連線）。日誌頁平常用 SSE，
+  // 這裡主要用來在 SSE 被拒絕時讀出錯誤代碼（EventSource 拿不到狀態碼）
+  async logs() {
+    const body = await request("/logs");
+    if (!Array.isArray(body?.items)) throw invalidResponse(t("invalid.logs"));
+    return body.items;
+  },
 };
+// SSE 端點：先送目前全部日誌，之後即時推送新日誌
+export const logStreamUrl = () => `${config.apiBase.replace(/\/$/, "")}/logs/stream`;

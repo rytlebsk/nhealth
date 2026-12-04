@@ -7,7 +7,7 @@ export default {
     retryIn: '{label} in {seconds}s', errorRef: 'Error ID: {id}',
   },
   page: {
-    homeSkip: 'Skip to comic list', detailSkip: 'Skip to comic details', readerSkip: 'Skip to comic',
+    homeSkip: 'Skip to comic list', logsSkip: 'Skip to logs', detailSkip: 'Skip to comic details', readerSkip: 'Skip to comic',
     detailTitle: 'Comic details', readerTitle: 'Reader', readerArea: 'Comic reader',
     loadingComics: 'Loading comics…', loadingDetail: 'Loading comic details…', checkingLogin: 'Checking sign-in status…',
   },
@@ -84,7 +84,19 @@ export default {
   invalid: {
     data: 'Received invalid data. Please try again later.', comic: 'Invalid comic data', pageCount: 'Invalid page count',
     coverOrTags: 'Invalid cover or tags', image: 'Invalid image data', account: 'Invalid account data',
-    favorite: 'Invalid favorite status', page: 'Invalid page number', perPage: 'Invalid page size',
+    favorite: 'Invalid favorite status', page: 'Invalid page number', perPage: 'Invalid page size', logs: 'Invalid log data',
+  },
+  logs: {
+    title: 'Server logs', open: 'View server logs', lead: 'Live messages from the server. Only the latest {max} are kept, and they are cleared when the server stops.',
+    status: { connecting: 'Connecting…', live: 'Live', reconnecting: 'Connection lost. Reconnecting…', closed: 'Stopped updating' },
+    levels: 'Filter by level', level: { error: 'Error', warn: 'Warning', info: 'Info', debug: 'Debug' },
+    search: 'Search logs', searchPlaceholder: 'Search messages', follow: 'Auto-scroll', copy: 'Copy', download: 'Download',
+    listLabel: 'Log list', count: ({ shown, total }) => `Showing ${shown} of ${plural(total, 'log', 'logs')}`,
+    empty: 'No logs yet', noMatch: 'No logs match the filters',
+    skipped: ({ count }) => `${plural(count, 'log was', 'logs were')} skipped because the page fell behind`,
+    copied: ({ count }) => `Copied ${plural(count, 'log', 'logs')}`, copyFailed: "Couldn't use the clipboard. Try Download instead.", nothing: 'No logs to export',
+    localOnlyTitle: 'Only available on the server computer', localOnly: 'Logs can only be viewed on the computer running the server.', localOnlyHint: 'On that computer, open this page at {url}.',
+    streamFailed: "Couldn't connect to the log stream.",
   },
   http: {
     400: 'The request was invalid.', 401: 'Please sign in and try again.', 403: "You don't have permission to do that.",

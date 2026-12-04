@@ -146,7 +146,7 @@ impl IntoResponse for ApiError {
 
 impl From<UpstreamError> for ApiError {
     fn from(err: UpstreamError) -> Self {
-        eprintln!("upstream error: {err:?}");
+        crate::warn!("Upstream error: {err:?}");
         match err {
             UpstreamError::NotFound => Self::new(ErrorCode::ComicNotFound),
             UpstreamError::RateLimited { retry_after } => Self::new(ErrorCode::ServiceUnavailable)
