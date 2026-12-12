@@ -10,7 +10,7 @@ export default {
     detailTitle: '漫畫資料', readerTitle: '閱讀', readerArea: '漫畫閱讀區',
     loadingComics: '正在載入漫畫…', loadingDetail: '正在載入漫畫資料…', checkingLogin: '正在確認登入狀態…',
   },
-  header: { nav: '主要導覽', library: '我的書櫃', signedInAs: '目前登入：{name}' },
+  header: { nav: '主要導覽', library: '我的書櫃', signedInAs: '目前登入：{name}', search: '搜尋漫畫', searchPlaceholder: '搜尋標題、標籤或語法', searchHints: '搜尋語法提示' },
   errorTitle: { 401: '需要登入', 403: '沒有權限', 404: '找不到內容', other: '暫時無法載入' },
   colors: { purple: '紫藤', blue: '海藍', green: '青竹', rose: '玫瑰', amber: '琥珀' },
   languages: { japanese: '日文', english: '英文', chinese: '中文', ukrainian: '烏克蘭文', hebrew: '希伯來文', arabic: '阿拉伯文' },
@@ -25,9 +25,8 @@ export default {
     width: '漫畫顯示', widthDesc: '完整顯示一頁，或以閱讀區寬度為上限；圖片不會被裁切，也不會放大超過原始尺寸。', widthNormal: '完整單頁', widthWide: '符合寬度',
     chineseFlag: '中文國旗', chineseFlagDesc: '中文漫畫顯示的旗幟。',
     perPage: '每頁漫畫數', perPageDesc: '主頁與標籤搜尋每一頁顯示幾部漫畫。', perPageValue: '{count} 部',
-    user: '使用者名稱', userDesc: '收藏會以這個名稱向伺服器讀取與儲存。', userPlaceholder: '輸入你的名字',
     shortcuts: '查看鍵盤快捷鍵', save: '儲存設定',
-    saved: '已儲存設定', savedUser: '已儲存設定，重新載入後收藏會依「{name}」顯示', userCleared: '已儲存設定，已清除使用者名稱',
+    saved: '已儲存設定',
   },
   toggles: {
     protectTurnOff: '關閉保護模式，顯示圖片', protectTurnOn: '開啟保護模式，模糊所有圖片',
@@ -44,6 +43,8 @@ export default {
     favorite: '收藏漫畫', hand: '切換慣用手', protect: '保護模式', close: '關閉視窗',
   },
   catalog: {
+    searchTitle: '搜尋：{query}', clearSearch: '清除搜尋', sort: '排序', sortDefault: '預設', sortDate: '最新',
+    sortPopular: '熱門', sortPopularToday: '今日熱門', sortPopularWeek: '本週熱門', sortPopularMonth: '本月熱門',
     all: '全部漫畫', favorites: '我的收藏', tagTitle: '標籤：{name}', listLabel: '漫畫清單', clearTag: '清除標籤篩選',
     pager: '分頁', previous: '← 上一頁', next: '下一頁 →', pageN: '第 {page} 頁',
     count: '{count} 部漫畫', pagedCount: '第 {page} 頁 · {count} 部漫畫',
@@ -52,13 +53,14 @@ export default {
     coverAlt: '{title} 封面', open: '查看漫畫 ↗', invalid: '漫畫清單格式不正確',
   },
   detail: {
+    copyId: '複製 ID {id}', idCopied: '已複製 ID {id}', idCopyFailed: '無法複製，ID 是 {id}',
     breadcrumb: '所在位置', langLink: '查看所有{lang}漫畫', oneShot: '全一話', pageCount: '共 {count} 頁',
     continue: '繼續閱讀 · 第 {page} 頁', start: '開始閱讀', restart: '從第一頁開始', tags: '標籤',
   },
   favorite: {
     add: '收藏漫畫', remove: '取消收藏', added: '已收藏',
     addedToast: '已加入收藏', removedToast: '已取消收藏',
-    needUser: '請先在閱讀設定填寫使用者名稱，才能使用收藏', loadFailed: '收藏狀態讀取失敗，請重新載入：{message}',
+    loadFailed: '收藏狀態讀取失敗，請重新載入：{message}',
   },
   reader: {
     pageError: '這一頁暫時無法載入。', imageError: '這一頁的圖片暫時無法載入。',
@@ -78,10 +80,18 @@ export default {
     needUsername: '請輸入帳號', usernameTooLong: '帳號最多 {max} 個字', needPassword: '請輸入密碼',
     passwordTooShort: '密碼至少要 {min} 個字元', mismatch: '兩次輸入的密碼不一樣',
   },
+  hints: {
+    openId: '開啟這部漫畫的資料頁', language: '語言：{name}', exact: '完全符合「{word}」', artist: '作者：{word}',
+    pagesMore: '頁數多於 {count}', pagesLess: '頁數少於 {count}', pagesAtLeast: '頁數至少 {count}', pagesAtMost: '頁數最多 {count}',
+    favoritesMore: '收藏數多於 {count}', favoritesLess: '收藏數少於 {count}', favoritesAtLeast: '收藏數至少 {count}', favoritesAtMost: '收藏數最多 {count}',
+    uploadedWithin: '{time}內上傳', uploadedBefore: '超過 {time}前上傳', not: '排除：{text}',
+    unit: { d: '{count} 天', w: '{count} 週', m: '{count} 個月' },
+  },
   invalid: {
     data: '資料格式不正確，請稍後再試', comic: '漫畫資料格式不正確', pageCount: '漫畫頁數格式不正確',
     coverOrTags: '漫畫封面或標籤格式不正確', image: '圖片資料格式不正確', account: '帳號資料格式不正確',
     favorite: '收藏狀態格式不正確', page: '頁碼不正確', perPage: '每頁筆數不正確', logs: '日誌格式不正確',
+    query: '請輸入搜尋關鍵字', sort: '排序方式不正確',
   },
   logs: {
     title: '伺服器日誌', open: '查看伺服器日誌', lead: '即時顯示伺服器的紀錄。只保留最近 {max} 筆，關掉伺服器就會清空。',

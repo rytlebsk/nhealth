@@ -10,7 +10,7 @@ export default {
     detailTitle: '漫画资料', readerTitle: '阅读', readerArea: '漫画阅读区',
     loadingComics: '正在加载漫画…', loadingDetail: '正在加载漫画资料…', checkingLogin: '正在确认登录状态…',
   },
-  header: { nav: '主导航', library: '我的书柜', signedInAs: '当前登录：{name}' },
+  header: { nav: '主导航', library: '我的书柜', signedInAs: '当前登录：{name}', search: '搜索漫画', searchPlaceholder: '搜索标题、标签或语法', searchHints: '搜索语法提示' },
   errorTitle: { 401: '需要登录', 403: '没有权限', 404: '找不到内容', other: '暂时无法加载' },
   colors: { purple: '紫藤', blue: '海蓝', green: '青竹', rose: '玫瑰', amber: '琥珀' },
   languages: { japanese: '日文', english: '英文', chinese: '中文', ukrainian: '乌克兰文', hebrew: '希伯来文', arabic: '阿拉伯文' },
@@ -25,9 +25,8 @@ export default {
     width: '漫画显示', widthDesc: '完整显示一页，或以阅读区宽度为上限；图片不会被裁切，也不会放大超过原始尺寸。', widthNormal: '完整单页', widthWide: '适合宽度',
     chineseFlag: '中文国旗', chineseFlagDesc: '中文漫画显示的旗帜。',
     perPage: '每页漫画数', perPageDesc: '主页与标签搜索每一页显示几部漫画。', perPageValue: '{count} 部',
-    user: '用户名', userDesc: '收藏会以这个名称向服务器读取与保存。', userPlaceholder: '输入你的名字',
     shortcuts: '查看键盘快捷键', save: '保存设置',
-    saved: '已保存设置', savedUser: '已保存设置，重新加载后收藏会按「{name}」显示', userCleared: '已保存设置，已清除用户名',
+    saved: '已保存设置',
   },
   toggles: {
     protectTurnOff: '关闭保护模式，显示图片', protectTurnOn: '开启保护模式，模糊所有图片',
@@ -44,6 +43,8 @@ export default {
     favorite: '收藏漫画', hand: '切换惯用手', protect: '保护模式', close: '关闭窗口',
   },
   catalog: {
+    searchTitle: '搜索：{query}', clearSearch: '清除搜索', sort: '排序', sortDefault: '默认', sortDate: '最新',
+    sortPopular: '热门', sortPopularToday: '今日热门', sortPopularWeek: '本周热门', sortPopularMonth: '本月热门',
     all: '全部漫画', favorites: '我的收藏', tagTitle: '标签：{name}', listLabel: '漫画列表', clearTag: '清除标签筛选',
     pager: '分页', previous: '← 上一页', next: '下一页 →', pageN: '第 {page} 页',
     count: '{count} 部漫画', pagedCount: '第 {page} 页 · {count} 部漫画',
@@ -52,13 +53,14 @@ export default {
     coverAlt: '{title} 封面', open: '查看漫画 ↗', invalid: '漫画列表格式不正确',
   },
   detail: {
+    copyId: '复制 ID {id}', idCopied: '已复制 ID {id}', idCopyFailed: '无法复制，ID 是 {id}',
     breadcrumb: '所在位置', langLink: '查看所有{lang}漫画', oneShot: '全一话', pageCount: '共 {count} 页',
     continue: '继续阅读 · 第 {page} 页', start: '开始阅读', restart: '从第一页开始', tags: '标签',
   },
   favorite: {
     add: '收藏漫画', remove: '取消收藏', added: '已收藏',
     addedToast: '已加入收藏', removedToast: '已取消收藏',
-    needUser: '请先在阅读设置填写用户名，才能使用收藏', loadFailed: '收藏状态读取失败，请重新加载：{message}',
+    loadFailed: '收藏状态读取失败，请重新加载：{message}',
   },
   reader: {
     pageError: '这一页暂时无法加载。', imageError: '这一页的图片暂时无法加载。',
@@ -78,10 +80,18 @@ export default {
     needUsername: '请输入账号', usernameTooLong: '账号最多 {max} 个字', needPassword: '请输入密码',
     passwordTooShort: '密码至少要 {min} 个字符', mismatch: '两次输入的密码不一致',
   },
+  hints: {
+    openId: '打开这部漫画的资料页', language: '语言：{name}', exact: '完全匹配「{word}」', artist: '作者：{word}',
+    pagesMore: '页数多于 {count}', pagesLess: '页数少于 {count}', pagesAtLeast: '页数至少 {count}', pagesAtMost: '页数最多 {count}',
+    favoritesMore: '收藏数多于 {count}', favoritesLess: '收藏数少于 {count}', favoritesAtLeast: '收藏数至少 {count}', favoritesAtMost: '收藏数最多 {count}',
+    uploadedWithin: '{time}内上传', uploadedBefore: '超过 {time}前上传', not: '排除：{text}',
+    unit: { d: '{count} 天', w: '{count} 周', m: '{count} 个月' },
+  },
   invalid: {
     data: '数据格式不正确，请稍后再试', comic: '漫画资料格式不正确', pageCount: '漫画页数格式不正确',
     coverOrTags: '漫画封面或标签格式不正确', image: '图片数据格式不正确', account: '账号数据格式不正确',
     favorite: '收藏状态格式不正确', page: '页码不正确', perPage: '每页条数不正确', logs: '日志格式不正确',
+    query: '请输入搜索关键词', sort: '排序方式不正确',
   },
   logs: {
     title: '服务器日志', open: '查看服务器日志', lead: '实时显示服务器的记录。只保留最近 {max} 条，关闭服务器后就会清空。',

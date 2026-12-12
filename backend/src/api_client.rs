@@ -127,14 +127,14 @@ impl NClient {
         page: u32,
         per_page: u32,
         tag: u32,
+        sort: &str,
     ) -> Result<Vec<ComicView>, UpstreamError> {
         let mut url = self.base_url.join("galleries/tagged").unwrap();
-        let sort = "popular";
         url.query_pairs_mut()
             .append_pair("tag_id", &tag.to_string())
             .append_pair("page", &page.to_string())
             .append_pair("per_page", &per_page.to_string())
-            .append_pair("sort", &sort.to_string());
+            .append_pair("sort", sort);
 
         let payload = self.fetch(url).await?;
 
@@ -157,6 +157,28 @@ impl NClient {
         let (comic, pages) = ComicConverter::transform_comic(payload)?;
 
         Ok((comic, pages))
+    }
+
+    pub async fn search(
+        &self,
+        page: u32,
+        query: &str,
+        sort: Option<String>,
+    ) -> Result<Vec<ComicView>, UpstreamError> {
+        let mut url = self.base_url.join("search").unwrap();
+        url.query_pairs_mut()
+            .append_pair("query", query)
+            .append_pair("page", &page.to_string());
+
+        if let Some(sort) = sort {
+            url.query_pairs_mut().append_pair("sort", &sort);
+        }
+
+        let payload = self.fetch(url).await?;
+
+        let comics = ComicConverter::transform_comics(payload)?;
+
+        Ok(comics)
     }
 
     /// 發送 GET，檢查狀態碼，回傳 body

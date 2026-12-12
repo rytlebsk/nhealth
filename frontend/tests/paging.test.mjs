@@ -44,3 +44,33 @@ test('per_page from reading settings overrides config.perPage; invalid stored va
     for (const perPage of [0, 48, 105, '25', null]) { storage.set('moye:settings', JSON.stringify({ perPage })); assert.equal(defaultPerPage(), 12); }
   } finally { delete globalThis.localStorage; }
 });
+
+test('/api/search sends the encoded query, page and optional sort, never per_page', async () => {
+  await remote.search('artist:aoi "big"', { page: 2, sort: 'popular-week' });
+  assert.equal(calls.at(-1), '/api/search?query=artist%3Aaoi%20%22big%22&page=2&sort=popular-week');
+  await remote.search('  雨天 ');
+  assert.equal(calls.at(-1), `/api/search?query=${encodeURIComponent('雨天')}&page=1`);
+  assert.ok(!calls.at(-1).includes('sort=') && !calls.at(-1).includes('per_page'));
+});
+
+test('empty queries, bad pages and unknown sorts are rejected before any request', async () => {
+  const before = calls.length;
+  for (const [query, options, field] of [['', {}, 'query'], ['   ', {}, 'query'], [undefined, {}, 'query'], ['aoi', { page: 0 }, 'page'], ['aoi', { sort: 'oldest' }, 'sort'], ['aoi', { sort: '' }, 'sort']]) {
+    const error = await failure(remote.search(query, options));
+    assert.equal(error.code, 'INVALID_PARAMETER'); assert.equal(error.details.field, field);
+  }
+  const error = await failure(remote.searchTag('1', { sort: 'oldest' }));
+  assert.equal(error.details.field, 'sort');
+  assert.equal(calls.length, before);
+});
+
+test('searchTag adds sort only when given', async () => {
+  await remote.searchTag('42', { page: 1, sort: 'date' });
+  assert.equal(calls.at(-1), '/api/comics?tag=42&page=1&per_page=12&sort=date');
+});
+
+test('mock search matches titles and tags without caring about case', async () => {
+  assert.deepEqual((await mock.search('月台')).items.map(c => c.id), ['station-cat']);
+  assert.ok((await mock.search('貓咪', { sort: 'popular' })).items.some(c => c.id === 'station-cat'));
+  assert.equal((await mock.search('no such comic')).items.length, 0);
+});

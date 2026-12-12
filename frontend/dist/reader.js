@@ -2,7 +2,7 @@ import { api } from './api.js';
 import { clampPage, loadStored, saveStored } from './model.js';
 import { connectFavorite } from './favorite.js';
 import { toApiError } from './errors.js';
-import { icon, comicUrl, openPanel, closePanel, tagLinks, applySettings, toast, holdRetry, errorRef } from './ui.js';
+import { icon, comicUrl, openPanel, closePanel, tagLinks, applySettings, toast, holdRetry, errorRef, onRestore } from './ui.js';
 import { t, pageTitle } from './i18n.js';
 export async function initReader() {
   const comic=await api.getComic(new URLSearchParams(location.search).get('comic'));
@@ -31,7 +31,7 @@ export async function initReader() {
     document.querySelector('#image-error').hidden=false;
   }
   const button=(action,name,symbol,extra='')=>`<button class="dock-button ${action==='next'?'next-button':''}" data-reader="${action}" aria-label="${name}" ${extra}>${icon(symbol)}${['previous','next'].includes(action)?'':`<span class="tooltip">${name}</span>`}</button>`; // 上一頁／下一頁的箭頭已足夠清楚，不顯示說明框
-  document.body.insertAdjacentHTML('beforeend',`<aside class="dock-wrap" aria-label="${t('reader.dock')}"><nav class="dock"><button class="dock-position" data-reader="jump" aria-label="${t('reader.choosePage')}"><strong id="dock-page"></strong><span>/ ${total}</span></button><div class="dock-divider"></div>${button('previous',t('reader.previous'),'arrowUp')}${button('next',t('reader.next'),'arrowDown')}<div class="dock-divider"></div><a class="dock-button" href="${comicUrl(comic.id)}" aria-label="${t('reader.backToDetail')}">${icon('book')}<span class="tooltip">${t('reader.backToDetail')}</span></a>${button('jump',t('reader.jump'),'grid')}${button('favorite',t('favorite.add'),'heart','id="reader-favorite" aria-pressed="false" disabled')}${button('tags',t('reader.tags'),'tag')}<button class="dock-button" data-ui="toggle-protect"></button><div class="dock-divider"></div><a class="dock-button" href="./" aria-label="${t('common.backHome')}">${icon('library')}<span class="tooltip">${t('common.backHome')}</span></a><button class="dock-button" data-ui="settings" aria-label="${t('settings.title')}">${icon('sliders')}<span class="tooltip">${t('settings.title')}</span></button></nav><button class="hand-switch" data-ui="switch-hand"></button></aside>`);
+  document.body.insertAdjacentHTML('beforeend',`<aside class="dock-wrap" aria-label="${t('reader.dock')}"><nav class="dock"><button class="dock-position" data-reader="jump" aria-label="${t('reader.choosePage')}"><strong id="dock-page"></strong><span>/ ${total}</span></button><div class="dock-divider"></div>${button('previous',t('reader.previous'),'arrowUp')}${button('next',t('reader.next'),'arrowDown')}<div class="dock-divider"></div><a class="dock-button" href="${comicUrl(comic.id)}" aria-label="${t('reader.backToDetail')}">${icon('arrowLeft')}<span class="tooltip">${t('reader.backToDetail')}</span></a>${button('jump',t('reader.jump'),'grid')}${button('favorite',t('favorite.add'),'heart','id="reader-favorite" aria-pressed="false" disabled')}${button('tags',t('reader.tags'),'tag')}<button class="dock-button" data-ui="toggle-protect"></button><div class="dock-divider"></div><a class="dock-button" href="./" aria-label="${t('common.backHome')}">${icon('library')}<span class="tooltip">${t('common.backHome')}</span></a><button class="dock-button" data-ui="settings" aria-label="${t('settings.title')}">${icon('sliders')}<span class="tooltip">${t('settings.title')}</span></button></nav><button class="hand-switch" data-ui="switch-hand"></button></aside>`);
   applySettings();
   function render() {
     const image=document.querySelector('#comic-image'), paper=image.closest('.reading-paper'), error=document.querySelector('#image-error'), token=++renderToken, number=page;
@@ -77,5 +77,7 @@ export async function initReader() {
   });
   window.addEventListener('hashchange',()=>navigate(new URLSearchParams(location.hash.slice(1)).get('page')??1));
   document.querySelector('#comic-image').addEventListener('error',()=>showPageError(null));
-  render();connectFavorite(document.querySelector('#reader-favorite'),comic.id);
+  render();
+  const favorite=connectFavorite(document.querySelector('#reader-favorite'),comic.id);
+  onRestore(()=>favorite.refresh()); // 頁碼在網址 hash 上不會變舊，只要重抓收藏狀態
 }

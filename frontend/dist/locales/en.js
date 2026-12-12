@@ -11,7 +11,7 @@ export default {
     detailTitle: 'Comic details', readerTitle: 'Reader', readerArea: 'Comic reader',
     loadingComics: 'Loading comics…', loadingDetail: 'Loading comic details…', checkingLogin: 'Checking sign-in status…',
   },
-  header: { nav: 'Main navigation', library: 'My library', signedInAs: 'Signed in as {name}' },
+  header: { nav: 'Main navigation', library: 'My library', signedInAs: 'Signed in as {name}', search: 'Search comics', searchPlaceholder: 'Search titles, tags or syntax', searchHints: 'Search syntax suggestions' },
   errorTitle: { 401: 'Sign-in required', 403: 'No permission', 404: 'Not found', other: "Couldn't load" },
   colors: { purple: 'Wisteria', blue: 'Ocean', green: 'Bamboo', rose: 'Rose', amber: 'Amber' },
   languages: { japanese: 'Japanese', english: 'English', chinese: 'Chinese', ukrainian: 'Ukrainian', hebrew: 'Hebrew', arabic: 'Arabic' },
@@ -26,9 +26,8 @@ export default {
     width: 'Page display', widthDesc: 'Show a whole page, or fit to the reading width. Images are never cropped or enlarged beyond their original size.', widthNormal: 'Whole page', widthWide: 'Fit width',
     chineseFlag: 'Chinese flag', chineseFlagDesc: 'Flag shown for Chinese comics.',
     perPage: 'Comics per page', perPageDesc: 'How many comics each page of the home list and tag search shows.', perPageValue: ({ count }) => plural(count, 'comic', 'comics'),
-    user: 'User name', userDesc: 'Favorites are loaded and saved on the server under this name.', userPlaceholder: 'Enter your name',
     shortcuts: 'Keyboard shortcuts', save: 'Save settings',
-    saved: 'Settings saved', savedUser: 'Settings saved. Favorites will use "{name}" after reloading.', userCleared: 'Settings saved. User name cleared.',
+    saved: 'Settings saved',
   },
   toggles: {
     protectTurnOff: 'Turn off protection and show images', protectTurnOn: 'Turn on protection and blur all images',
@@ -45,6 +44,8 @@ export default {
     favorite: 'Add to favorites', hand: 'Switch hand', protect: 'Protection mode', close: 'Close dialog',
   },
   catalog: {
+    searchTitle: 'Search: {query}', clearSearch: 'Clear search', sort: 'Sort', sortDefault: 'Default', sortDate: 'Newest',
+    sortPopular: 'Popular', sortPopularToday: 'Popular today', sortPopularWeek: 'Popular this week', sortPopularMonth: 'Popular this month',
     all: 'All comics', favorites: 'My favorites', tagTitle: 'Tag: {name}', listLabel: 'Comic list', clearTag: 'Clear tag filter',
     pager: 'Pagination', previous: '← Previous', next: 'Next →', pageN: 'Page {page}',
     count: ({ count }) => plural(count, 'comic', 'comics'),
@@ -54,6 +55,7 @@ export default {
     coverAlt: 'Cover of {title}', open: 'View ↗', invalid: 'The comic list has an invalid format',
   },
   detail: {
+    copyId: 'Copy ID {id}', idCopied: 'Copied ID {id}', idCopyFailed: "Couldn't copy. The ID is {id}",
     breadcrumb: 'Breadcrumb', langLink: 'View all comics in {lang}', oneShot: 'One-shot',
     pageCount: ({ count }) => plural(count, 'page', 'pages'),
     continue: 'Continue · page {page}', start: 'Start reading', restart: 'Start from page 1', tags: 'Tags',
@@ -61,7 +63,7 @@ export default {
   favorite: {
     add: 'Add to favorites', remove: 'Remove from favorites', added: 'Favorited',
     addedToast: 'Added to favorites', removedToast: 'Removed from favorites',
-    needUser: 'Enter a user name in Settings to use favorites.', loadFailed: "Couldn't load favorite status. Please reload: {message}",
+    loadFailed: "Couldn't load favorite status. Please reload: {message}",
   },
   reader: {
     pageError: "This page couldn't be loaded.", imageError: "This page's image couldn't be loaded.",
@@ -81,10 +83,20 @@ export default {
     needUsername: 'Enter a username', usernameTooLong: 'Username can be at most {max} characters', needPassword: 'Enter a password',
     passwordTooShort: 'Password must be at least {min} characters', mismatch: "Passwords don't match",
   },
+  hints: {
+    openId: 'Open this comic', language: 'Language: {name}', exact: 'Exact phrase "{word}"', artist: 'Artist: {word}',
+    pagesMore: ({ count }) => `More than ${plural(count, 'page', 'pages')}`, pagesLess: ({ count }) => `Fewer than ${plural(count, 'page', 'pages')}`,
+    pagesAtLeast: ({ count }) => `At least ${plural(count, 'page', 'pages')}`, pagesAtMost: ({ count }) => `At most ${plural(count, 'page', 'pages')}`,
+    favoritesMore: ({ count }) => `More than ${plural(count, 'favorite', 'favorites')}`, favoritesLess: ({ count }) => `Fewer than ${plural(count, 'favorite', 'favorites')}`,
+    favoritesAtLeast: ({ count }) => `At least ${plural(count, 'favorite', 'favorites')}`, favoritesAtMost: ({ count }) => `At most ${plural(count, 'favorite', 'favorites')}`,
+    uploadedWithin: 'Uploaded within the last {time}', uploadedBefore: 'Uploaded more than {time} ago', not: 'Exclude: {text}',
+    unit: { d: ({ count }) => plural(count, 'day', 'days'), w: ({ count }) => plural(count, 'week', 'weeks'), m: ({ count }) => plural(count, 'month', 'months') },
+  },
   invalid: {
     data: 'Received invalid data. Please try again later.', comic: 'Invalid comic data', pageCount: 'Invalid page count',
     coverOrTags: 'Invalid cover or tags', image: 'Invalid image data', account: 'Invalid account data',
     favorite: 'Invalid favorite status', page: 'Invalid page number', perPage: 'Invalid page size', logs: 'Invalid log data',
+    query: 'Enter something to search for', sort: 'Invalid sort order',
   },
   logs: {
     title: 'Server logs', open: 'View server logs', lead: 'Live messages from the server. Only the latest {max} are kept, and they are cleared when the server stops.',

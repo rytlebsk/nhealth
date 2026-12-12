@@ -155,21 +155,10 @@ const comicNotFound = (id) =>
     message: t("errors.COMIC_NOT_FOUND"),
     details: { id },
   });
-// 使用者名稱：優先讀取閱讀設定（moye:settings），其次是 config.js 的 userName。
-export function currentUser() {
-  const stored = loadStored("moye:settings", {})?.user;
-  const name = typeof stored === "string" ? stored.trim() : "";
-  if (name) return name;
-  return typeof config.userName === "string" ? config.userName.trim() : "";
-}
-const userQuery = () => {
-  const user = currentUser();
-  return user ? `?user=${encodeURIComponent(user)}` : "";
-};
-const favoriteKey = (id) => {
-  const user = currentUser();
-  return user ? `moye:favorite:${user}:${id}` : `moye:favorite:${id}`;
-};
+// 示範模式的登入狀態：只記帳號名稱，不驗證也不儲存密碼
+const MOCK_SESSION = "moye:mock-session";
+// 示範模式的收藏依登入帳號分開存（後端則由 session 決定是誰的收藏）
+const favoriteKey = (id) => `moye:favorite:${loadStored(MOCK_SESSION, "")}:${id}`;
 // /api/comics 分頁：page 由 1 起算，per_page 為每頁筆數（後端據此向來源取得資料）
 export const MAX_PER_PAGE = 100;
 const DEFAULT_PER_PAGE = 25;
@@ -181,16 +170,33 @@ export const defaultPerPage = () => {
   if (isPerPage(stored) && stored % 5 === 0) return stored; // 設定以 5 為單位
   return isPerPage(config.perPage) ? config.perPage : DEFAULT_PER_PAGE;
 };
+const INVALID_MESSAGES = {
+  page: "invalid.page",
+  per_page: "invalid.perPage",
+  query: "invalid.query",
+  sort: "invalid.sort",
+};
 const invalidParameter = (field, reason) =>
   new ApiError({
     status: 400,
     code: "INVALID_PARAMETER",
-    message: t(field === "page" ? "invalid.page" : "invalid.perPage"),
+    message: t(INVALID_MESSAGES[field]),
     details: { field, reason },
   });
-function paging({ page = 1, perPage = defaultPerPage() } = {}) {
+const checkPage = (page) => {
   if (!Number.isInteger(page) || page < 1)
     throw invalidParameter("page", "must be an integer >= 1");
+};
+// 搜尋與標籤清單可選的排序；不排序時不帶 sort 參數
+export const SORTS = ["date", "popular", "popular-today", "popular-week", "popular-month"];
+const sortQuery = (sort) => {
+  if (sort === undefined || sort === null) return "";
+  if (!SORTS.includes(sort))
+    throw invalidParameter("sort", `must be one of ${SORTS.join(", ")}`);
+  return `&sort=${sort}`;
+};
+function paging({ page = 1, perPage = defaultPerPage() } = {}) {
+  checkPage(page);
   if (!isPerPage(perPage))
     throw invalidParameter("per_page", `must be an integer from 1 to ${MAX_PER_PAGE}`);
   return { page, perPage, query: `page=${page}&per_page=${perPage}` };
@@ -202,8 +208,6 @@ const unauthorized = () =>
   new ApiError({ status: 401, code: "UNAUTHORIZED", message: t("errors.UNAUTHORIZED") });
 const post = (path, body) =>
   request(path, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) });
-// 示範模式的登入狀態：只記帳號名稱，不驗證也不儲存密碼
-const MOCK_SESSION = "moye:mock-session";
 export const api = {
   // 帳號：登入後後端以 HttpOnly cookie（session）記住身分，前端拿不到也不需要 token
   async me() {
@@ -279,11 +283,11 @@ export const api = {
             loadStored(favoriteKey(comic.id), false),
           ),
         }
-      : request(`/me/favorites${userQuery()}`);
+      : request("/me/favorites");
   },
   async getFavorite(id) {
     if (config.mock) return Boolean(loadStored(favoriteKey(id), false));
-    const body = await request(`${comicPath(id)}/favorite${userQuery()}`);
+    const body = await request(`${comicPath(id)}/favorite`);
     if (typeof body?.favorite !== "boolean")
       throw invalidResponse(t("invalid.favorite"));
     return body.favorite;
@@ -297,19 +301,37 @@ export const api = {
         });
       return { favorite };
     }
-    return request(`${comicPath(id)}/favorite${userQuery()}`, {
+    return request(`${comicPath(id)}/favorite`, {
       method: favorite ? "PUT" : "DELETE",
     });
   },
-  // tag 為標籤 id（示範資料以名稱當 id）
+  // tag 為標籤 id（示範資料以名稱當 id）；options: { page, perPage, sort }
   async searchTag(tag, options) {
     const paged = paging(options);
+    const sort = sortQuery(options?.sort);
     if (config.mock)
       return demoPage(
         demoComics.filter((comic) => comic.tags.includes(tag)),
         paged,
       );
-    return request(`/comics?tag=${encodeURIComponent(tag)}&${paged.query}`);
+    return request(`/comics?tag=${encodeURIComponent(tag)}&${paged.query}${sort}`);
+  },
+  // 關鍵字搜尋：query 原文照送（後端解析 artist:name、"片語"、-word 等語法）。
+  // 每頁筆數由上游決定，所以不送 per_page；options: { page, sort }
+  async search(query, { page = 1, sort } = {}) {
+    const text = typeof query === "string" ? query.trim() : "";
+    if (!text) throw invalidParameter("query", "must not be empty");
+    checkPage(page);
+    const sortPart = sortQuery(sort);
+    if (config.mock) {
+      // 示範模式：標題或標籤包含關鍵字（不分大小寫），忽略排序
+      const needle = text.toLowerCase();
+      const found = demoComics.filter((comic) =>
+        [comic.title, ...comic.tags].some((value) => String(value).toLowerCase().includes(needle)),
+      );
+      return demoPage(found, { page, perPage: defaultPerPage() });
+    }
+    return request(`/search?query=${encodeURIComponent(text)}&page=${page}${sortPart}`);
   },
   // 伺服器日誌快照（只接受本機連線）。日誌頁平常用 SSE，
   // 這裡主要用來在 SSE 被拒絕時讀出錯誤代碼（EventSource 拿不到狀態碼）

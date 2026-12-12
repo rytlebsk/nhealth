@@ -15,6 +15,8 @@ pub struct ComicsQuery {
     page: Option<String>,
     per_page: Option<String>,
     tag: Option<String>,
+    sort: Option<String>,
+    query: Option<String>,
 }
 
 // return types
@@ -37,15 +39,22 @@ impl Event {
             return Err(ApiError::new(ErrorCode::InvalidParameter));
         }
 
-        let tag = match params.tag {
-            Some(s_tag) => Some(Self::parse_u32(Some(s_tag), "Invalid tag")).transpose()?,
-            None => None,
+        let tag_and_sort = match (params.tag, params.sort) {
+            (Some(s_tag), Some(s_sort)) => {
+                let tag = Self::parse_u32(Some(s_tag), "Invalid tag")?;
+                Some((tag, s_sort))
+            }
+            (Some(s_tag), None) => {
+                let tag = Self::parse_u32(Some(s_tag), "Invalid tag")?;
+                Some((tag, "date".to_string()))
+            }
+            _ => None,
         };
 
         let client = &state.client;
 
-        let result = match tag {
-            Some(tag) => client.get_comics_by_tag(page, per_page, tag).await?,
+        let result = match tag_and_sort {
+            Some((tag, sort)) => client.get_comics_by_tag(page, per_page, tag, &sort).await?,
             None => client.get_comics(page, per_page).await?,
         };
 
@@ -102,6 +111,44 @@ impl Event {
                 Box::pin(Self::get_page(State(state), Path((comic_id.clone(), page)))).await
             }
         }
+    }
+
+    pub async fn search(
+        State(state): State<AppState>,
+        Query(params): Query<ComicsQuery>,
+    ) -> Result<impl IntoResponse, ApiError> {
+        let page = Self::parse_u32(params.page, "Invalid page")?;
+        if page == 0 {
+            return Err(ApiError::new(ErrorCode::InvalidParameter));
+        }
+
+        let query = match params.query {
+            Some(s_query) => {
+                let q = s_query.trim().to_string();
+                if q.is_empty() {
+                    return Err(ApiError::new(ErrorCode::InvalidParameter));
+                } else {
+                    q
+                }
+            }
+            None => return Err(ApiError::new(ErrorCode::MissingParameter)),
+        };
+
+        let sort = match params.sort {
+            Some(s_sort) => Some(s_sort),
+            None => None,
+        };
+
+        let client = &state.client;
+
+        let cdn = &state.cdn().thumb;
+
+        let comics = client.search(page, &query, sort).await?;
+
+        Ok(Json(ComicList {
+            items: comics.into_iter().map(|c| c.with_cdn(cdn)).collect(),
+        })
+        .into_response())
     }
 
     // other transform or parse methods
