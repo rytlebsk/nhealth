@@ -170,16 +170,33 @@ export const defaultPerPage = () => {
   if (isPerPage(stored) && stored % 5 === 0) return stored; // 設定以 5 為單位
   return isPerPage(config.perPage) ? config.perPage : DEFAULT_PER_PAGE;
 };
+const INVALID_MESSAGES = {
+  page: "invalid.page",
+  per_page: "invalid.perPage",
+  query: "invalid.query",
+  sort: "invalid.sort",
+};
 const invalidParameter = (field, reason) =>
   new ApiError({
     status: 400,
     code: "INVALID_PARAMETER",
-    message: t(field === "page" ? "invalid.page" : "invalid.perPage"),
+    message: t(INVALID_MESSAGES[field]),
     details: { field, reason },
   });
-function paging({ page = 1, perPage = defaultPerPage() } = {}) {
+const checkPage = (page) => {
   if (!Number.isInteger(page) || page < 1)
     throw invalidParameter("page", "must be an integer >= 1");
+};
+// 搜尋與標籤清單可選的排序；不排序時不帶 sort 參數
+export const SORTS = ["date", "popular", "popular-today", "popular-week", "popular-month"];
+const sortQuery = (sort) => {
+  if (sort === undefined || sort === null) return "";
+  if (!SORTS.includes(sort))
+    throw invalidParameter("sort", `must be one of ${SORTS.join(", ")}`);
+  return `&sort=${sort}`;
+};
+function paging({ page = 1, perPage = defaultPerPage() } = {}) {
+  checkPage(page);
   if (!isPerPage(perPage))
     throw invalidParameter("per_page", `must be an integer from 1 to ${MAX_PER_PAGE}`);
   return { page, perPage, query: `page=${page}&per_page=${perPage}` };
@@ -288,15 +305,33 @@ export const api = {
       method: favorite ? "PUT" : "DELETE",
     });
   },
-  // tag 為標籤 id（示範資料以名稱當 id）
+  // tag 為標籤 id（示範資料以名稱當 id）；options: { page, perPage, sort }
   async searchTag(tag, options) {
     const paged = paging(options);
+    const sort = sortQuery(options?.sort);
     if (config.mock)
       return demoPage(
         demoComics.filter((comic) => comic.tags.includes(tag)),
         paged,
       );
-    return request(`/comics?tag=${encodeURIComponent(tag)}&${paged.query}`);
+    return request(`/comics?tag=${encodeURIComponent(tag)}&${paged.query}${sort}`);
+  },
+  // 關鍵字搜尋：query 原文照送（後端解析 artist:name、"片語"、-word 等語法）。
+  // 每頁筆數由上游決定，所以不送 per_page；options: { page, sort }
+  async search(query, { page = 1, sort } = {}) {
+    const text = typeof query === "string" ? query.trim() : "";
+    if (!text) throw invalidParameter("query", "must not be empty");
+    checkPage(page);
+    const sortPart = sortQuery(sort);
+    if (config.mock) {
+      // 示範模式：標題或標籤包含關鍵字（不分大小寫），忽略排序
+      const needle = text.toLowerCase();
+      const found = demoComics.filter((comic) =>
+        [comic.title, ...comic.tags].some((value) => String(value).toLowerCase().includes(needle)),
+      );
+      return demoPage(found, { page, perPage: defaultPerPage() });
+    }
+    return request(`/search?query=${encodeURIComponent(text)}&page=${page}${sortPart}`);
   },
   // 伺服器日誌快照（只接受本機連線）。日誌頁平常用 SSE，
   // 這裡主要用來在 SSE 被拒絕時讀出錯誤代碼（EventSource 拿不到狀態碼）

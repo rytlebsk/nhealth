@@ -1,7 +1,8 @@
 import { loadStored, saveStored } from './model.js';
 import { icon, hydrateIcons } from './icons.js';
 import { toApiError } from './errors.js';
-import { api, defaultPerPage } from './api.js';
+import { api, defaultPerPage, SORTS } from './api.js';
+import { currentToken, hintsFor, applyHint } from './search-hints.js';
 import { CHINESE_FLAGS, refreshFlags } from './language.js';
 import { t, LOCALES, locale, translateDom } from './i18n.js';
 import { isLoopbackHost } from './logs-model.js';
@@ -107,13 +108,86 @@ async function logout() {
 }
 // 品牌名稱：中文介面附上小字 moye，英文介面名稱本身就是 Moye
 export const brandName = () => `${t('app.name')}${locale() === 'en' ? '' : '<span class="brand-en">moye</span>'}`;
+// 頁首搜尋框：原生 GET 表單，不靠 JS 也能送到首頁 ?q=；在首頁時預先填入目前的關鍵字，並保留目前的排序
+function searchForm() {
+  const params = new URLSearchParams(location.search), home = document.body.dataset.view === 'home';
+  const query = home ? (params.get('q') ?? '').trim() : '', sort = home ? params.get('sort') : null;
+  return `<form class="site-search" role="search" action="./" data-form="search"><span class="site-search-icon">${icon('search')}</span>`
+    + `<input type="search" name="q" value="${escape(query)}" placeholder="${escape(t('header.searchPlaceholder'))}" aria-label="${escape(t('header.search'))}" autocomplete="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="search-hints" aria-autocomplete="list">`
+    + (SORTS.includes(sort) ? `<input type="hidden" name="sort" value="${escape(sort)}">` : '')
+    + `<ul class="search-hints" id="search-hints" role="listbox" aria-label="${escape(t('header.searchHints'))}" hidden></ul></form>`;
+}
+// 提示的說明文字：時間單位與語言名稱依介面語言顯示（7 天／7 days、英文／English），否定的提示加上「排除」
+const describeHint = ({ key, params }) => {
+  const time = params.unit ? t(`hints.unit.${params.unit}`, { count: params.count }) : '';
+  const name = params.language ? t(`languages.${params.language}`) : '';
+  const text = t(key, { ...params, time, name });
+  return params.negated ? t('hints.not', { text }) : text;
+};
+// 語法提示彈窗（ARIA combobox）：↑↓ 選擇，Enter／Tab 套用選中的提示，Esc 關閉；沒選中時 Enter 照原文送出
+function mountSearch(form) {
+  const input = form.querySelector('input[name="q"]'), list = form.querySelector('#search-hints');
+  let hints = [], active = -1, range = null;
+  const close = () => {
+    hints = []; active = -1; range = null; list.hidden = true; list.replaceChildren();
+    input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant');
+  };
+  const render = () => {
+    list.replaceChildren(...hints.map((hint, index) => {
+      const option = document.createElement('li'), value = document.createElement('code'), note = document.createElement('span');
+      option.id = `search-hint-${index}`; option.dataset.index = index;
+      option.setAttribute('role', 'option'); option.setAttribute('aria-selected', String(index === active));
+      value.textContent = hint.value; note.textContent = describeHint(hint);
+      option.append(value, note);
+      return option;
+    }));
+    list.hidden = false; input.setAttribute('aria-expanded', 'true');
+    if (active >= 0) { input.setAttribute('aria-activedescendant', `search-hint-${active}`); list.children[active].scrollIntoView({ block: 'nearest' }); }
+    else input.removeAttribute('aria-activedescendant');
+  };
+  const update = () => {
+    if (input.selectionStart !== input.selectionEnd) return close(); // 選取一段文字時不提示
+    const token = currentToken(input.value, input.selectionStart ?? input.value.length);
+    const next = hintsFor(token.token);
+    if (!next.length) return close();
+    const same = range && range.start === token.start && next.length === hints.length && next.every((hint, i) => hint.value === hints[i].value);
+    if (!same) active = -1; // 提示換了就取消選取
+    range = token; hints = next; render();
+  };
+  const apply = index => {
+    const result = applyHint(input.value, range, hints[index].value);
+    input.value = result.text; input.focus(); input.setSelectionRange(result.caret, result.caret); close();
+  };
+  input.addEventListener('input', update);
+  input.addEventListener('click', update);
+  input.addEventListener('keyup', event => { if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) update(); });
+  input.addEventListener('blur', close);
+  input.addEventListener('keydown', event => {
+    if (list.hidden || event.isComposing) return; // 輸入法選字中的 Enter 不處理
+    const last = hints.length - 1;
+    if (event.key === 'ArrowDown') { event.preventDefault(); active = active >= last ? 0 : active + 1; render(); }
+    else if (event.key === 'ArrowUp') { event.preventDefault(); active = active <= 0 ? last : active - 1; render(); }
+    else if ((event.key === 'Enter' || event.key === 'Tab') && active >= 0) { event.preventDefault(); apply(active); }
+    else if (event.key === 'Escape') { event.preventDefault(); close(); } // 擋掉 type=search 按 Esc 清空的預設行為
+  });
+  // 先擋掉 mousedown，點選項時輸入框才不會先失焦把彈窗關掉
+  list.addEventListener('mousedown', event => event.preventDefault());
+  list.addEventListener('click', event => { const option = event.target.closest('[role="option"]'); if (option) apply(Number(option.dataset.index)); });
+  form.addEventListener('submit', event => {
+    const query = input.value.trim();
+    if (!query) { event.preventDefault(); input.focus(); return; } // 空的不送出
+    input.value = query;
+  });
+}
 const SHORTCUTS = [['next','↓','→','Space'],['previous','↑','←'],['detail','Home'],['last','End'],['overview','G'],['favorite','F'],['hand','H'],['protect','B'],['close','Esc']];
 export function mountUI(user = null) {
   account = user;
   translateDom();
   const header=document.querySelector('#site-header');
-  if(header)header.innerHTML=`<a class="brand" href="./" aria-label="${t('app.homeLabel')}"><span class="brand-icon">${icon('book')}</span><span>${brandName()}</span></a><nav class="header-actions" aria-label="${t('header.nav')}"><a class="library-button" href="./?favorites=1">${icon('library')}<span>${t('header.library')}</span></a><button class="icon-button" data-ui="toggle-protect"></button><button class="icon-button" data-ui="toggle-theme"></button><button class="icon-button" data-ui="settings" aria-label="${t('settings.title')}">${icon('sliders')}</button>${account ? `<span class="account-chip" title="${escape(t('header.signedInAs', { name: account.username }))}">${icon('user')}<span>${escape(account.username)}</span></span><button class="icon-button" data-ui="logout" aria-label="${t('common.logout')}" title="${t('common.logout')}">${icon('logout')}</button>` : ''}</nav>`;
+  const withSearch=document.body.dataset.view!=='logs'; // 日誌頁有自己的搜尋框，不放漫畫搜尋
+  if(header)header.innerHTML=`<a class="brand" href="./" aria-label="${t('app.homeLabel')}"><span class="brand-icon">${icon('book')}</span><span>${brandName()}</span></a>${withSearch ? searchForm() : ''}<nav class="header-actions" aria-label="${t('header.nav')}"><a class="icon-button" href="./?favorites=1" aria-label="${t('header.library')}" title="${t('header.library')}">${icon('library')}</a><button class="icon-button" data-ui="toggle-protect"></button><button class="icon-button" data-ui="toggle-theme"></button><button class="icon-button" data-ui="settings" aria-label="${t('settings.title')}">${icon('sliders')}</button>${account ? `<span class="account-chip" title="${escape(t('header.signedInAs', { name: account.username }))}">${icon('user')}<span>${escape(account.username)}</span></span><button class="icon-button" data-ui="logout" aria-label="${t('common.logout')}" title="${t('common.logout')}">${icon('logout')}</button>` : ''}</nav>`;
   document.body.insertAdjacentHTML('beforeend',`<dialog id="panel" aria-labelledby="panel-title"><div class="panel-header"><h2 id="panel-title"></h2><button class="icon-button" data-ui="close" aria-label="${t('common.close')}">${icon('close')}</button></div><div id="panel-content"></div></dialog><div class="toast" id="toast" role="status" aria-live="polite"></div><div id="page-announcement" class="sr-only" aria-live="polite"></div>`);
+  const search=header?.querySelector('[data-form="search"]');if(search)mountSearch(search);
   applySettings();
   darkQuery?.addEventListener?.('change',()=>{if(settings.theme==='auto')applySettings();});
   document.addEventListener('click',event=>{
