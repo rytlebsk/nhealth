@@ -95,6 +95,15 @@ export function hintsFor(token) {
   return plainHints(rest).map(({ value, key, params }) => hint(`-${value}`, key, { ...params, negated: true }));
 }
 
+// 整個輸入框只有一個 id（純數字，可加 #）時，提示直接開那部漫畫的資料頁；不是改寫文字，所以另外處理。
+// 回傳 { value: '#123', key, params: { id }, open: true }，不符合時回傳 null
+export function idHint(text) {
+  const match = /^#?(\d+)$/.exec(String(text ?? '').trim());
+  if (!match) return null;
+  const id = match[1].replace(/^0+(?=\d)/, ''); // 去掉開頭多打的 0
+  return { value: `#${id}`, key: 'hints.openId', params: { id }, open: true };
+}
+
 // 用 value 取代 range 那一段，後面補一個空白；游標放在補上的空白之後。回傳 { text, caret }
 export function applyHint(text, range, value) {
   const before = text.slice(0, range.start), after = text.slice(range.end);

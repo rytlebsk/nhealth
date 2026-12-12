@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { currentToken, hintsFor, applyHint } from '../dist/search-hints.js';
+import { currentToken, hintsFor, applyHint, idHint } from '../dist/search-hints.js';
 
 const values = token => hintsFor(token).map(hint => hint.value);
 
@@ -60,4 +60,12 @@ test('applyHint replaces only that segment and puts the caret after a trailing s
   const end = currentToken('aoi 7d', 6);
   assert.deepEqual(applyHint('aoi 7d', end, 'uploaded:<7d'), { text: 'aoi uploaded:<7d ', caret: 17 });
   assert.deepEqual(applyHint('20', currentToken('20', 2), 'pages:<20'), { text: 'pages:<20 ', caret: 10 });
+});
+
+test('idHint offers to open a comic only when the whole input is one id', () => {
+  assert.deepEqual(idHint('123456'), { value: '#123456', key: 'hints.openId', params: { id: '123456' }, open: true });
+  assert.equal(idHint('  #42 ').params.id, '42');
+  assert.equal(idHint('007').params.id, '7');
+  assert.equal(idHint('0').params.id, '0');
+  for (const text of ['', 'aoi', '123 456', 'aoi 123', '-123', '>20', '12a', '#', null, undefined]) assert.equal(idHint(text), null, String(text));
 });

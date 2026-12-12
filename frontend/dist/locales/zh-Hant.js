@@ -53,6 +53,7 @@ export default {
     coverAlt: '{title} 封面', open: '查看漫畫 ↗', invalid: '漫畫清單格式不正確',
   },
   detail: {
+    copyId: '複製 ID {id}', idCopied: '已複製 ID {id}', idCopyFailed: '無法複製，ID 是 {id}',
     breadcrumb: '所在位置', langLink: '查看所有{lang}漫畫', oneShot: '全一話', pageCount: '共 {count} 頁',
     continue: '繼續閱讀 · 第 {page} 頁', start: '開始閱讀', restart: '從第一頁開始', tags: '標籤',
   },
@@ -80,7 +81,7 @@ export default {
     passwordTooShort: '密碼至少要 {min} 個字元', mismatch: '兩次輸入的密碼不一樣',
   },
   hints: {
-    language: '語言：{name}', exact: '完全符合「{word}」', artist: '作者：{word}',
+    openId: '開啟這部漫畫的資料頁', language: '語言：{name}', exact: '完全符合「{word}」', artist: '作者：{word}',
     pagesMore: '頁數多於 {count}', pagesLess: '頁數少於 {count}', pagesAtLeast: '頁數至少 {count}', pagesAtMost: '頁數最多 {count}',
     favoritesMore: '收藏數多於 {count}', favoritesLess: '收藏數少於 {count}', favoritesAtLeast: '收藏數至少 {count}', favoritesAtMost: '收藏數最多 {count}',
     uploadedWithin: '{time}內上傳', uploadedBefore: '超過 {time}前上傳', not: '排除：{text}',

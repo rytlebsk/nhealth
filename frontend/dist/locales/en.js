@@ -55,6 +55,7 @@ export default {
     coverAlt: 'Cover of {title}', open: 'View ↗', invalid: 'The comic list has an invalid format',
   },
   detail: {
+    copyId: 'Copy ID {id}', idCopied: 'Copied ID {id}', idCopyFailed: "Couldn't copy. The ID is {id}",
     breadcrumb: 'Breadcrumb', langLink: 'View all comics in {lang}', oneShot: 'One-shot',
     pageCount: ({ count }) => plural(count, 'page', 'pages'),
     continue: 'Continue · page {page}', start: 'Start reading', restart: 'Start from page 1', tags: 'Tags',
@@ -83,7 +84,7 @@ export default {
     passwordTooShort: 'Password must be at least {min} characters', mismatch: "Passwords don't match",
   },
   hints: {
-    language: 'Language: {name}', exact: 'Exact phrase "{word}"', artist: 'Artist: {word}',
+    openId: 'Open this comic', language: 'Language: {name}', exact: 'Exact phrase "{word}"', artist: 'Artist: {word}',
     pagesMore: ({ count }) => `More than ${plural(count, 'page', 'pages')}`, pagesLess: ({ count }) => `Fewer than ${plural(count, 'page', 'pages')}`,
     pagesAtLeast: ({ count }) => `At least ${plural(count, 'page', 'pages')}`, pagesAtMost: ({ count }) => `At most ${plural(count, 'page', 'pages')}`,
     favoritesMore: ({ count }) => `More than ${plural(count, 'favorite', 'favorites')}`, favoritesLess: ({ count }) => `Fewer than ${plural(count, 'favorite', 'favorites')}`,

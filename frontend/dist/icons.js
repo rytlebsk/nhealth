@@ -2,7 +2,7 @@ const paths = {
   book: '<path d="M4 4.5h6a3 3 0 0 1 3 3V21a4 4 0 0 0-4-2H4zM13 7.5a3 3 0 0 1 3-3h4V19h-3a4 4 0 0 0-4 2"/>',
   bookOpen: '<path d="M12 5C9 3 5 3 2 4v15c3-1 7-1 10 1 3-2 7-2 10-1V4c-3-1-7-1-10 1v15"/>',
   library: '<path d="M4 4v16M8 4v16M12 4v16M16 5l4 14"/>',
-  chevronRight: '<path d="m9 5 7 7-7 7"/>', arrowUp: '<path d="M12 20V4m-6 6 6-6 6 6"/>', arrowDown: '<path d="M12 4v16m-6-6 6 6 6-6"/>',
+  chevronRight: '<path d="m9 5 7 7-7 7"/>', arrowLeft: '<path d="M20 12H4m6-6-6 6 6 6"/>', arrowUp: '<path d="M12 20V4m-6 6 6-6 6 6"/>', arrowDown: '<path d="M12 4v16m-6-6 6 6 6-6"/>',
   grid: '<rect x="3" y="3" width="6" height="7" rx="1"/><rect x="15" y="3" width="6" height="7" rx="1"/><rect x="3" y="14" width="6" height="7" rx="1"/><rect x="15" y="14" width="6" height="7" rx="1"/>',
   heart: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/>',
   tag: '<path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1"/>',

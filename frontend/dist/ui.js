@@ -2,7 +2,7 @@ import { loadStored, saveStored } from './model.js';
 import { icon, hydrateIcons } from './icons.js';
 import { toApiError } from './errors.js';
 import { api, defaultPerPage, SORTS } from './api.js';
-import { currentToken, hintsFor, applyHint } from './search-hints.js';
+import { currentToken, hintsFor, applyHint, idHint } from './search-hints.js';
 import { CHINESE_FLAGS, refreshFlags } from './language.js';
 import { t, LOCALES, locale, translateDom } from './i18n.js';
 import { isLoopbackHost } from './logs-model.js';
@@ -38,6 +38,16 @@ export function applySettings() {
   const switchButton=document.querySelector('[data-ui="switch-hand"]');
   if(switchButton) {const toLeft=settings.hand==='right';switchButton.innerHTML=`${icon('switch')}<span>${t(toLeft?'toggles.handShortLeft':'toggles.handShortRight')}</span>`;switchButton.setAttribute('aria-label',t(toLeft?'toggles.handToLeft':'toggles.handToRight'));}
   saveStored('moye:settings',settings);
+}
+// 複製文字：用區網 http 開啟時沒有 navigator.clipboard（只在 HTTPS／localhost 提供），
+// 或瀏覽器拒絕權限時，改用隱藏的 textarea
+export async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return; } catch { /* 改用下面的方法 */ }
+  const area = document.createElement('textarea');
+  area.value = text; area.setAttribute('readonly', ''); area.style.position = 'fixed'; area.style.opacity = '0';
+  document.body.append(area); area.select();
+  const ok = document.execCommand('copy'); area.remove();
+  if (!ok) throw new Error('copy failed');
 }
 export function openPanel(title, html) { document.querySelector('#panel-title').textContent=title;document.querySelector('#panel-content').innerHTML=html;const panel=document.querySelector('#panel');hydrateIcons(panel);if(!panel.open)panel.showModal(); }
 export function closePanel() { document.querySelector('#panel').close(); }
@@ -148,13 +158,15 @@ function mountSearch(form) {
   const update = () => {
     if (input.selectionStart !== input.selectionEnd) return close(); // 選取一段文字時不提示
     const token = currentToken(input.value, input.selectionStart ?? input.value.length);
-    const next = hintsFor(token.token);
+    const open = idHint(input.value); // 只打一個 id 時，第一個提示是直接開資料頁
+    const next = [...(open ? [open] : []), ...hintsFor(token.token)];
     if (!next.length) return close();
     const same = range && range.start === token.start && next.length === hints.length && next.every((hint, i) => hint.value === hints[i].value);
     if (!same) active = -1; // 提示換了就取消選取
     range = token; hints = next; render();
   };
   const apply = index => {
+    if (hints[index].open) { location.assign(comicUrl(hints[index].params.id)); return; }
     const result = applyHint(input.value, range, hints[index].value);
     input.value = result.text; input.focus(); input.setSelectionRange(result.caret, result.caret); close();
   };

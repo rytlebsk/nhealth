@@ -53,6 +53,7 @@ export default {
     coverAlt: '{title} 封面', open: '查看漫画 ↗', invalid: '漫画列表格式不正确',
   },
   detail: {
+    copyId: '复制 ID {id}', idCopied: '已复制 ID {id}', idCopyFailed: '无法复制，ID 是 {id}',
     breadcrumb: '所在位置', langLink: '查看所有{lang}漫画', oneShot: '全一话', pageCount: '共 {count} 页',
     continue: '继续阅读 · 第 {page} 页', start: '开始阅读', restart: '从第一页开始', tags: '标签',
   },
@@ -80,7 +81,7 @@ export default {
     passwordTooShort: '密码至少要 {min} 个字符', mismatch: '两次输入的密码不一致',
   },
   hints: {
-    language: '语言：{name}', exact: '完全匹配「{word}」', artist: '作者：{word}',
+    openId: '打开这部漫画的资料页', language: '语言：{name}', exact: '完全匹配「{word}」', artist: '作者：{word}',
     pagesMore: '页数多于 {count}', pagesLess: '页数少于 {count}', pagesAtLeast: '页数至少 {count}', pagesAtMost: '页数最多 {count}',
     favoritesMore: '收藏数多于 {count}', favoritesLess: '收藏数少于 {count}', favoritesAtLeast: '收藏数至少 {count}', favoritesAtMost: '收藏数最多 {count}',
     uploadedWithin: '{time}内上传', uploadedBefore: '超过 {time}前上传', not: '排除：{text}',

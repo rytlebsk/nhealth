@@ -18,7 +18,7 @@ npm test
 | 頁面 | 網址 | 內容 |
 | --- | --- | --- |
 | 主頁 | `/` 或 `/index.html` | 響應式 grid，每張卡片只有封面及漫畫名稱，點擊進入資料頁；`?q=` 搜尋、`?tag=` 標籤、`?favorites=1` 收藏 |
-| 漫畫資料 | `/comic.html?comic=:id` | 封面、作品名稱、作者、簡介、章節、頁數、tags、收藏、開始／繼續閱讀 |
+| 漫畫資料 | `/comic.html?comic=:id` | 封面（點了開始／繼續閱讀）、作品名稱、`#id`（點了複製）、作者、簡介、章節、頁數、tags、收藏、開始／繼續閱讀 |
 | 閱讀 | `/reader.html?comic=:id#page=1` | 漫畫圖片與單邊 dock，沒有頁首、標題、資料區或頁尾 |
 | 登入／註冊 | `/login.html?next=:path`（`#register` 開啟註冊） | 帳號密碼登入或建立帳號，成功後回到 `next` 指定的頁面 |
 | 伺服器日誌 | `/logs.html` | 即時日誌（SSE），等級篩選、搜尋、自動捲動、複製／下載；只能在伺服器那台電腦用 `127.0.0.1`／`localhost` 開啟 |
@@ -29,7 +29,7 @@ npm test
 
 首頁 `?q=關鍵字` 顯示搜尋結果，`?tag=奇幻` 顯示標籤搜尋結果，`?favorites=1` 顯示收藏清單，都使用主頁 grid；同時出現時的優先順序是 `q` → `tag` → `favorites` → 全部。搜尋和標籤結果的標題列有排序選單（預設、最新、熱門、今日／本週／本月熱門），對應網址的 `sort`（`date`、`popular`、`popular-today`、`popular-week`、`popular-month`）；選「預設」時不帶 `sort`，換排序會回到第 1 頁，網址上不合法的 `sort` 當作預設。全部漫畫和收藏不支援排序。
 
-**搜尋：** 主頁和資料頁的頁首有搜尋框（原生 `GET` 表單，送到 `./?q=`，會清掉 `tag`、`favorites`、`page`、`per_page`，只保留目前的 `sort`），手機寬度下移到頁首第二行。關鍵字原文送給後端，由後端解析 `artist:name`、`"片語"`、`-word`、`pages:>10` 等語法。打字時會依游標所在的那一段跳出**語法提示**（`search-hints.js`，有測試）：數字提示 `pages:>20`、`pages:<20`、`favorites:>=20`；`>=100` 這類比較提示 `pages:`／`favorites:`；`7d`、`2w`、`1m` 提示 `uploaded:<7d`／`uploaded:>7d`；一般文字依序提示符合的語言（英文名開頭至少 2 個字母，如 `eng` → `language:english`；或中文名開頭，如「中」→ `language:chinese`）、精確片語 `"aoi"`、`artist:aoi`；開頭的 `-` 會保留成否定。已經是 `key:` 的語法、還在打的雙引號片語、打到一半的比較符號不提示。↑↓ 選擇，Enter／Tab 或點一下套用（只取代那一段），Esc 關閉；沒選提示時按 Enter 照原文送出。時間單位、比較符號與語言名稱集中在 `search-hints.js` 的 `TIME_UNITS`、`COMPARATORS`、`LANGUAGE_NAMES`。閱讀頁 dock 的「回到封面與資料」返回第二頁，「回到主頁」返回第一頁。「查看標籤」使用對話框，平常閱讀畫面維持乾淨。
+**搜尋：** 主頁和資料頁的頁首有搜尋框（原生 `GET` 表單，送到 `./?q=`，會清掉 `tag`、`favorites`、`page`、`per_page`，只保留目前的 `sort`），手機寬度下移到頁首第二行。關鍵字原文送給後端，由後端解析 `artist:name`、`"片語"`、`-word`、`pages:>10` 等語法。打字時會依游標所在的那一段跳出**語法提示**（`search-hints.js`，有測試）：數字提示 `pages:>20`、`pages:<20`、`favorites:>=20`；`>=100` 這類比較提示 `pages:`／`favorites:`；`7d`、`2w`、`1m` 提示 `uploaded:<7d`／`uploaded:>7d`；整個輸入框只有一個 id（純數字，可加 `#`）時，第一個提示是 `#123456`「開啟這部漫畫的資料頁」，選了直接前往 `comic.html?comic=123456`，不經過搜尋。一般文字依序提示符合的語言（英文名開頭至少 2 個字母，如 `eng` → `language:english`；或中文名開頭，如「中」→ `language:chinese`）、精確片語 `"aoi"`、`artist:aoi`；開頭的 `-` 會保留成否定。已經是 `key:` 的語法、還在打的雙引號片語、打到一半的比較符號不提示。↑↓ 選擇，Enter／Tab 或點一下套用（只取代那一段），Esc 關閉；沒選提示時按 Enter 照原文送出。時間單位、比較符號與語言名稱集中在 `search-hints.js` 的 `TIME_UNITS`、`COMPARATORS`、`LANGUAGE_NAMES`。閱讀頁 dock 的「回到封面與資料」返回第二頁，「回到主頁」返回第一頁。「查看標籤」使用對話框，平常閱讀畫面維持乾淨。
 
 閱讀頁正文頁碼由 **1** 起算，封面是獨立資料頁，不再放在閱讀頁的第 0 頁。跳頁支援頁碼按鈕和數字輸入。第一／最後一頁會停用對應翻頁按鈕。閱讀位置完全由前端管理，只存在本機 `moye:progress:<id>`，不送往後端。圖片逐頁請求：進入閱讀頁只請求目前那一頁，顯示後預先載入下一頁。
 
