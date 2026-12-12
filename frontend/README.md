@@ -39,7 +39,7 @@ npm test
 - 保護模式：模糊所有封面與漫畫圖片（CSS `filter: blur`，不改動圖片請求）。可在閱讀設定開關，主頁／資料頁頁首與閱讀頁 dock 的眼睛按鈕一鍵切換，閱讀頁快捷鍵 B；狀態存於 `moye:settings`。
 - 每頁漫畫數：閱讀設定以滑桿調整，5–100 部、每格 5 部；按「儲存設定」後，若在主頁會回到第 1 頁重新載入。
 - 閱讀設定面板的變更先暫存，按「儲存設定」才一次套用；取消或關閉則捨棄。頁首深色切換與 dock 換手按鈕仍即時生效。
-- 主題、左右手、圖片顯示方式、每頁漫畫數與使用者名稱存於 `moye:settings`，三頁共用。
+- 主題、左右手、圖片顯示方式、每頁漫畫數、中文國旗與介面語言存於 `moye:settings`，三頁共用。
 - 圖片一律完整顯示、不裁切，也不放大超過原始尺寸：閱讀頁可選完整單頁（受畫面高度限制）或以閱讀區寬度為上限；封面與縮圖以 `object-fit: scale-down` 置中。手機自動預留 dock 空間。
 - 收藏由 API 成功後更新，收藏初始狀態未讀取成功前不允許修改。
 - 閱讀頁鍵盤：方向鍵／Space 換頁、Home 回封面資料、End 末頁、G 跳頁、F 收藏、H 換手、B 保護模式、Esc 關閉對話框。
@@ -59,7 +59,6 @@ npm test
 window.MOYE_CONFIG = {
   mock: false,
   apiBase: '/api',
-  userName: '', // 選填：收藏 API 的預設使用者名稱
   perPage: 25   // 選填：/api/comics 每頁筆數（1–100），預設 25
 };
 ```
@@ -70,20 +69,20 @@ window.MOYE_CONFIG = {
 | --- | --- | --- |
 | GET | `/api/comics?page=:page&per_page=:n` | `{ "items": [comicSummary], "has_more"?: bool }`，首頁清單（分頁） |
 | GET | `/api/comics?tag=:tagId&page=:page&per_page=:n` | 同上，依標籤 id 篩選（分頁） |
-| GET | `/api/me/favorites?user=:name` | 同上，使用者收藏清單 |
+| GET | `/api/me/favorites` | 同上，使用者收藏清單 |
 | POST | `/api/auth/register` | body `{ "username", "password" }`，成功 201（無 body）；帳號重複 409 `USERNAME_TAKEN` |
 | POST | `/api/auth/login` | 同上 body，成功 204 並設定 HttpOnly 的 `session` cookie；帳密錯誤 401 `INVALID_CREDENTIALS` |
 | POST | `/api/auth/logout` | 204，清除 session |
 | GET | `/api/me` | `{ "id": number, "username": string }`；未登入 401 `UNAUTHORIZED` |
 | GET | `/api/comics/:id` | 漫畫資料（含 `cover`、`page_count`，不含頁面） |
 | GET | `/api/comics/:id/pages/:page` | `{ "src", "alt" }`，閱讀頁單頁，頁碼由 1 起算 |
-| GET | `/api/comics/:id/favorite?user=:name` | `{ "favorite": true }` |
-| PUT | `/api/comics/:id/favorite?user=:name` | 收藏，JSON 或 204 |
-| DELETE | `/api/comics/:id/favorite?user=:name` | 取消收藏，JSON 或 204 |
+| GET | `/api/comics/:id/favorite` | `{ "favorite": true }` |
+| PUT | `/api/comics/:id/favorite` | 收藏，JSON 或 204 |
+| DELETE | `/api/comics/:id/favorite` | 取消收藏，JSON 或 204 |
 | GET | `/api/logs` | `{ "items": [Log] }`，日誌快照；非本機連線 403 `FORBIDDEN` |
 | GET | `/api/logs/stream` | SSE，每個事件的 `data` 是一筆 `Log` `{ id, time, level, message }` |
 
-收藏相關 API 會附上 `user` 查詢參數（URL encode）。名稱來自「閱讀設定 → 使用者名稱」，存於 `moye:settings`；未填寫時使用 `config.js` 的 `userName`，兩者皆空則不附參數。示範模式下收藏也會依使用者名稱分開儲存。
+收藏相關 API 不帶使用者參數：後端依登入的 session cookie 決定是誰的收藏。示範模式下收藏依登入的帳號名稱分開存在本機。
 
 錯誤回應格式、狀態碼與錯誤代碼見 [docs/api-errors.md](docs/api-errors.md)；後端任何失敗都必須照該規範回傳非 2xx 與 JSON 錯誤內容。
 

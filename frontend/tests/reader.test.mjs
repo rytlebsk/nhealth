@@ -59,16 +59,16 @@ test('catalog selection resolves the correct comic and favorites are independent
   assert.deepEqual((await api.listFavorites()).items.map(item=>item.id),[items[1].id,items[2].id]);
   await api.setFavorite(items[1].id,false);assert.deepEqual((await api.listFavorites()).items.map(item=>item.id),[items[2].id]);
 });
-test('favorite API calls include the user name from settings, falling back to config userName', async () => {
+test('favorite API calls rely on the login session and never send a user name', async () => {
   const storage=new Map();globalThis.localStorage={getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value)};
-  globalThis.MOYE_CONFIG={mock:false,apiBase:'/api',userName:'預設 用戶'};
+  storage.set('moye:settings',JSON.stringify({user:'old name'})); // 舊版存過的名稱不再使用
+  globalThis.MOYE_CONFIG={mock:false,apiBase:'/api',userName:'old config'};
   const calls=[];globalThis.fetch=async(url,options)=>{calls.push({url,...options});return{ok:true,status:200,json:async()=>({favorite:true,items:[]})};};
   const {api:remote}=await import('../dist/api.js?user-tests');
-  await remote.listFavorites();assert.equal(calls.at(-1).url,'/api/me/favorites?user=%E9%A0%90%E8%A8%AD%20%E7%94%A8%E6%88%B6');
-  storage.set('moye:settings',JSON.stringify({user:' amy&bob '}));
-  await remote.getFavorite('one');assert.equal(calls.at(-1).url,'/api/comics/one/favorite?user=amy%26bob');
-  await remote.setFavorite('one',true);assert.equal(calls.at(-1).url,'/api/comics/one/favorite?user=amy%26bob');assert.equal(calls.at(-1).method,'PUT');
-  await remote.listFavorites();assert.equal(calls.at(-1).url,'/api/me/favorites?user=amy%26bob');
+  await remote.listFavorites();assert.equal(calls.at(-1).url,'/api/me/favorites');
+  await remote.getFavorite('one');assert.equal(calls.at(-1).url,'/api/comics/one/favorite');
+  await remote.setFavorite('one',true);assert.equal(calls.at(-1).url,'/api/comics/one/favorite');assert.equal(calls.at(-1).method,'PUT');
+  await remote.setFavorite('one',false);assert.equal(calls.at(-1).method,'DELETE');
   await remote.listComics();assert.equal(calls.at(-1).url,'/api/comics?page=1&per_page=25');
 });
 test('backend Tag objects are shown by name, numeric ids become strings, chapter_title maps to chapterTitle', () => {

@@ -26,9 +26,8 @@ export default {
     width: 'Page display', widthDesc: 'Show a whole page, or fit to the reading width. Images are never cropped or enlarged beyond their original size.', widthNormal: 'Whole page', widthWide: 'Fit width',
     chineseFlag: 'Chinese flag', chineseFlagDesc: 'Flag shown for Chinese comics.',
     perPage: 'Comics per page', perPageDesc: 'How many comics each page of the home list and tag search shows.', perPageValue: ({ count }) => plural(count, 'comic', 'comics'),
-    user: 'User name', userDesc: 'Favorites are loaded and saved on the server under this name.', userPlaceholder: 'Enter your name',
     shortcuts: 'Keyboard shortcuts', save: 'Save settings',
-    saved: 'Settings saved', savedUser: 'Settings saved. Favorites will use "{name}" after reloading.', userCleared: 'Settings saved. User name cleared.',
+    saved: 'Settings saved',
   },
   toggles: {
     protectTurnOff: 'Turn off protection and show images', protectTurnOn: 'Turn on protection and blur all images',
@@ -61,7 +60,7 @@ export default {
   favorite: {
     add: 'Add to favorites', remove: 'Remove from favorites', added: 'Favorited',
     addedToast: 'Added to favorites', removedToast: 'Removed from favorites',
-    needUser: 'Enter a user name in Settings to use favorites.', loadFailed: "Couldn't load favorite status. Please reload: {message}",
+    loadFailed: "Couldn't load favorite status. Please reload: {message}",
   },
   reader: {
     pageError: "This page couldn't be loaded.", imageError: "This page's image couldn't be loaded.",

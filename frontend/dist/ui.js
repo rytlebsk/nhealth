@@ -19,7 +19,7 @@ const snapPerPage = value => Math.min(PER_PAGE_MAX, Math.max(PER_PAGE_MIN, Math.
 const darkQuery = globalThis.matchMedia?.('(prefers-color-scheme: dark)');
 const colors = ['purple', 'blue', 'green', 'rose', 'amber'];
 // locale：'auto'（跟隨瀏覽器）或 LOCALES 裡的語言
-export const settings = { hand:stored?.hand === 'left' ? 'left' : 'right',theme:['light','dark'].includes(stored?.theme) ? stored.theme : 'auto',width:stored?.width === 'wide' ? 'wide' : 'normal',accent:colors.includes(stored?.accent) ? stored.accent : 'purple',user:typeof stored?.user === 'string' ? stored.user.trim().slice(0,64) : '',protect:stored?.protect === 'on' ? 'on' : 'off',chineseFlag:typeof stored?.chineseFlag === 'string' && Object.hasOwn(CHINESE_FLAGS,stored.chineseFlag) ? stored.chineseFlag : 'cn',perPage:Number.isInteger(stored?.perPage) && stored.perPage >= PER_PAGE_MIN && stored.perPage <= PER_PAGE_MAX && stored.perPage % PER_PAGE_STEP === 0 ? stored.perPage : null,locale:Object.hasOwn(LOCALES,stored?.locale ?? '') ? stored.locale : 'auto' };
+export const settings = { hand:stored?.hand === 'left' ? 'left' : 'right',theme:['light','dark'].includes(stored?.theme) ? stored.theme : 'auto',width:stored?.width === 'wide' ? 'wide' : 'normal',accent:colors.includes(stored?.accent) ? stored.accent : 'purple',protect:stored?.protect === 'on' ? 'on' : 'off',chineseFlag:typeof stored?.chineseFlag === 'string' && Object.hasOwn(CHINESE_FLAGS,stored.chineseFlag) ? stored.chineseFlag : 'cn',perPage:Number.isInteger(stored?.perPage) && stored.perPage >= PER_PAGE_MIN && stored.perPage <= PER_PAGE_MAX && stored.perPage % PER_PAGE_STEP === 0 ? stored.perPage : null,locale:Object.hasOwn(LOCALES,stored?.locale ?? '') ? stored.locale : 'auto' };
 // theme 為 auto 時跟隨系統的深色模式設定
 export const resolvedTheme = () => settings.theme === 'auto' ? (darkQuery?.matches ? 'dark' : 'light') : settings.theme;
 // 目前登入的帳號（app.js 透過 mountUI 傳入）；登入頁為 null
@@ -27,7 +27,7 @@ let account = null;
 let toastTimer;
 export function toast(message) { const node=document.querySelector('#toast');node.textContent=message;node.classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>node.classList.remove('visible'),3200); }
 export function applySettings() {
-  const {user,perPage,chineseFlag,locale,...display}=settings,theme=resolvedTheme();Object.assign(document.body.dataset,display,{theme});document.documentElement.dataset.theme=theme;
+  const {perPage,chineseFlag,locale,...display}=settings,theme=resolvedTheme();Object.assign(document.body.dataset,display,{theme});document.documentElement.dataset.theme=theme;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content',theme==='dark'?'#23252c':'#f4f5f8');
   // 保護模式按鈕（頁首與閱讀頁 dock）：顯示「按下去會做什麼」
   const protectLabel=t(settings.protect==='on'?'toggles.protectTurnOff':'toggles.protectTurnOn');
@@ -79,13 +79,12 @@ export function showSettings() {
     + group(t('settings.width'), t('settings.widthDesc'), segmented('width', t('settings.width'), [['normal', t('settings.widthNormal')], ['wide', t('settings.widthWide')]]))
     + group(t('settings.chineseFlag'), t('settings.chineseFlagDesc'), `<div class="segmented flag-options" role="group" aria-label="${t('settings.chineseFlag')}">${Object.entries(CHINESE_FLAGS).map(([value,flag])=>`<button type="button" data-setting="chineseFlag" data-value="${value}" aria-pressed="${draft.chineseFlag===value}"><span class="lang-flag" aria-hidden="true">${flag.html}</span>${flag.label}</button>`).join('')}</div>`)
     + group(t('settings.perPage'), t('settings.perPageDesc'), `<div class="range-setting"><input id="per-page" type="range" min="${PER_PAGE_MIN}" max="${PER_PAGE_MAX}" step="${PER_PAGE_STEP}" value="${draft.perPage}" aria-label="${t('settings.perPage')}" aria-valuetext="${perPageText}"><output for="per-page" id="per-page-value">${perPageText}</output></div>`)
-    + `<div class="setting-group"><h3><label for="user-name">${t('settings.user')}</label></h3><p>${t('settings.userDesc')}</p><input class="user-input" id="user-name" name="user" maxlength="64" autocomplete="username" placeholder="${t('settings.userPlaceholder')}" value="${escape(draft.user)}"></div>`
     // 日誌 API 只接受本機連線，用區網網址開的頁面不顯示入口
     + `<div class="settings-links"><button type="button" class="quiet-button" data-ui="shortcuts">${icon('keyboard')}${t('settings.shortcuts')}</button>${isLoopbackHost() ? `<a class="quiet-button" href="logs.html">${icon('terminal')}${t('logs.open')}</a>` : ''}</div><div class="settings-actions"><button type="button" class="quiet-button" data-ui="close">${t('common.cancel')}</button><button type="submit" class="primary-button">${t('settings.save')}</button></div></form>`);
 }
 // 一次套用設定面板的所有變更
 function saveSettings(next) {
-  const perPageChanged=next.perPage!==defaultPerPage(), userChanged=next.user!==settings.user, localeChanged=next.locale!==settings.locale;
+  const perPageChanged=next.perPage!==defaultPerPage(), localeChanged=next.locale!==settings.locale;
   if(!perPageChanged)next.perPage=settings.perPage; // 沒動滑桿就不把預設值寫進設定
   Object.assign(settings,next);draft=null;applySettings();refreshFlags();closePanel();
   // 主頁清單（非收藏）改用新的每頁筆數：從第 1 頁重新載入，並移除網址上覆寫用的 per_page
@@ -93,7 +92,7 @@ function saveSettings(next) {
   if(perPageChanged&&document.body.dataset.view==='home'&&url.searchParams.get('favorites')!=='1'){url.searchParams.delete('page');url.searchParams.delete('per_page');location.assign(url);return;}
   // 換語言：整頁的文字都要重畫，直接重新載入最簡單可靠
   if(localeChanged){location.reload();return;}
-  toast(userChanged?(settings.user?t('settings.savedUser',{name:settings.user}):t('settings.userCleared')):t('settings.saved'));
+  toast(t('settings.saved'));
 }
 // 登入頁的語言選單：立即儲存並重新載入
 export function changeLocale(value) {
@@ -138,7 +137,7 @@ export function mountUI(user = null) {
   document.addEventListener('submit',event=>{
     if(event.target.dataset?.form!=='settings'||!draft)return;
     event.preventDefault();
-    saveSettings({...draft,user:String(new FormData(event.target).get('user')??'').trim().slice(0,64)});
+    saveSettings({...draft});
   });
   const panel=document.querySelector('#panel');panel.addEventListener('click',event=>{if(event.target===panel){const rect=panel.getBoundingClientRect();if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)closePanel();}});
 }

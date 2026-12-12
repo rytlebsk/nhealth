@@ -25,9 +25,8 @@ export default {
     width: '漫畫顯示', widthDesc: '完整顯示一頁，或以閱讀區寬度為上限；圖片不會被裁切，也不會放大超過原始尺寸。', widthNormal: '完整單頁', widthWide: '符合寬度',
     chineseFlag: '中文國旗', chineseFlagDesc: '中文漫畫顯示的旗幟。',
     perPage: '每頁漫畫數', perPageDesc: '主頁與標籤搜尋每一頁顯示幾部漫畫。', perPageValue: '{count} 部',
-    user: '使用者名稱', userDesc: '收藏會以這個名稱向伺服器讀取與儲存。', userPlaceholder: '輸入你的名字',
     shortcuts: '查看鍵盤快捷鍵', save: '儲存設定',
-    saved: '已儲存設定', savedUser: '已儲存設定，重新載入後收藏會依「{name}」顯示', userCleared: '已儲存設定，已清除使用者名稱',
+    saved: '已儲存設定',
   },
   toggles: {
     protectTurnOff: '關閉保護模式，顯示圖片', protectTurnOn: '開啟保護模式，模糊所有圖片',
@@ -58,7 +57,7 @@ export default {
   favorite: {
     add: '收藏漫畫', remove: '取消收藏', added: '已收藏',
     addedToast: '已加入收藏', removedToast: '已取消收藏',
-    needUser: '請先在閱讀設定填寫使用者名稱，才能使用收藏', loadFailed: '收藏狀態讀取失敗，請重新載入：{message}',
+    loadFailed: '收藏狀態讀取失敗，請重新載入：{message}',
   },
   reader: {
     pageError: '這一頁暫時無法載入。', imageError: '這一頁的圖片暫時無法載入。',

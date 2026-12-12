@@ -9,7 +9,7 @@
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 .error-ref{font-size:11px;color:var(--muted);margin:14px 0 0;word-break:break-all;user-select:all}
 .range-setting{display:flex;align-items:center;gap:14px}.range-setting input{flex:1;min-width:0;accent-color:var(--accent);min-height:40px}.range-setting output{min-width:4.5em;text-align:right;font-size:13px;font-variant-numeric:tabular-nums;color:var(--accent)}
-.settings-form .user-input{width:100%;border:1px solid var(--line);border-radius:7px;padding:10px 12px;background:var(--bg);color:var(--ink);font-size:13px}.settings-actions{position:sticky;bottom:-27px;display:flex;justify-content:flex-end;align-items:center;gap:18px;margin:18px -27px -27px;padding:14px 27px;border-top:1px solid var(--line);background:var(--paper)}@media(max-width:700px){.settings-actions{bottom:-20px;margin:18px -20px -20px;padding:12px 20px}}
+.settings-actions{position:sticky;bottom:-27px;display:flex;justify-content:flex-end;align-items:center;gap:18px;margin:18px -27px -27px;padding:14px 27px;border-top:1px solid var(--line);background:var(--paper)}@media(max-width:700px){.settings-actions{bottom:-20px;margin:18px -20px -20px;padding:12px 20px}}
 /* 保護模式：模糊所有圖片；clip-path 讓模糊不溢出圖片框 */
 img{transition:filter .2s}body[data-protect=on] img:not(.flag-img){filter:blur(24px) saturate(.5);clip-path:inset(0)}body[data-protect=on] .reading-paper img{filter:blur(48px) saturate(.5)}.header-actions [data-ui=toggle-protect][aria-pressed=true]{color:var(--accent)}@media(prefers-reduced-motion:reduce){img{transition:none}}
 /* 語言國旗：Noto Color Emoji 依 unicode-range 只下載國旗那一段 */

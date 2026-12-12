@@ -155,21 +155,10 @@ const comicNotFound = (id) =>
     message: t("errors.COMIC_NOT_FOUND"),
     details: { id },
   });
-// 使用者名稱：優先讀取閱讀設定（moye:settings），其次是 config.js 的 userName。
-export function currentUser() {
-  const stored = loadStored("moye:settings", {})?.user;
-  const name = typeof stored === "string" ? stored.trim() : "";
-  if (name) return name;
-  return typeof config.userName === "string" ? config.userName.trim() : "";
-}
-const userQuery = () => {
-  const user = currentUser();
-  return user ? `?user=${encodeURIComponent(user)}` : "";
-};
-const favoriteKey = (id) => {
-  const user = currentUser();
-  return user ? `moye:favorite:${user}:${id}` : `moye:favorite:${id}`;
-};
+// 示範模式的登入狀態：只記帳號名稱，不驗證也不儲存密碼
+const MOCK_SESSION = "moye:mock-session";
+// 示範模式的收藏依登入帳號分開存（後端則由 session 決定是誰的收藏）
+const favoriteKey = (id) => `moye:favorite:${loadStored(MOCK_SESSION, "")}:${id}`;
 // /api/comics 分頁：page 由 1 起算，per_page 為每頁筆數（後端據此向來源取得資料）
 export const MAX_PER_PAGE = 100;
 const DEFAULT_PER_PAGE = 25;
@@ -202,8 +191,6 @@ const unauthorized = () =>
   new ApiError({ status: 401, code: "UNAUTHORIZED", message: t("errors.UNAUTHORIZED") });
 const post = (path, body) =>
   request(path, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) });
-// 示範模式的登入狀態：只記帳號名稱，不驗證也不儲存密碼
-const MOCK_SESSION = "moye:mock-session";
 export const api = {
   // 帳號：登入後後端以 HttpOnly cookie（session）記住身分，前端拿不到也不需要 token
   async me() {
@@ -279,11 +266,11 @@ export const api = {
             loadStored(favoriteKey(comic.id), false),
           ),
         }
-      : request(`/me/favorites${userQuery()}`);
+      : request("/me/favorites");
   },
   async getFavorite(id) {
     if (config.mock) return Boolean(loadStored(favoriteKey(id), false));
-    const body = await request(`${comicPath(id)}/favorite${userQuery()}`);
+    const body = await request(`${comicPath(id)}/favorite`);
     if (typeof body?.favorite !== "boolean")
       throw invalidResponse(t("invalid.favorite"));
     return body.favorite;
@@ -297,7 +284,7 @@ export const api = {
         });
       return { favorite };
     }
-    return request(`${comicPath(id)}/favorite${userQuery()}`, {
+    return request(`${comicPath(id)}/favorite`, {
       method: favorite ? "PUT" : "DELETE",
     });
   },
