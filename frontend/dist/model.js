@@ -4,6 +4,8 @@ export function clampPage(value, total) {
   const number = Number(value);
   return Number.isFinite(number) ? Math.max(0, Math.min(total, Math.trunc(number))) : 1;
 }
+// 資料頁「開始／繼續閱讀」的頁數：本機進度限制在 1～總頁數，沒有進度或不合法時從第 1 頁開始
+export const resumePage = (stored, total) => Math.max(1, clampPage(stored, total));
 export function loadStored(key, fallback) {
   try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
 }

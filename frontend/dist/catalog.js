@@ -1,6 +1,6 @@
 import { api, defaultPerPage, MAX_PER_PAGE, SORTS } from "./api.js";
 import { invalidResponse } from "./errors.js";
-import { escape, safeImage, comicUrl, showError } from "./ui.js";
+import { escape, safeImage, comicUrl, showError, onRestore } from "./ui.js";
 import { languageFlag } from "./language.js";
 import { t, pageTitle } from "./i18n.js";
 // 網址上的 page／per_page 不合法時改用預設值，不送出錯誤參數
@@ -80,6 +80,13 @@ export async function initCatalog() {
     filter.innerHTML = `${escape(mode === "search" ? query : tagName)} <a href="./" aria-label="${t(mode === "search" ? "catalog.clearSearch" : "catalog.clearTag")}">×</a>`;
     mountSort(sort ?? ""); // 全部和收藏的端點不支援排序，不顯示選單
   }
+  // 從 bfcache 解凍（按上一頁回來）：收藏清單可能在別頁改過，直接重載；
+  // 其他清單維持原樣（瞬間返回、捲動位置還在），只有每頁筆數改了、網址又沒有 per_page 覆寫時才重載。
+  // 搜尋不送 per_page，筆數改了也不受影響
+  onRestore(({ perPageChanged }) => {
+    if (favorites || (perPageChanged && (mode === "all" || mode === "tag") && !params.has("per_page")))
+      location.reload();
+  });
   const container = document.querySelector("#catalog-content");
   try {
     const options = { page, perPage };

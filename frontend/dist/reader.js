@@ -2,7 +2,7 @@ import { api } from './api.js';
 import { clampPage, loadStored, saveStored } from './model.js';
 import { connectFavorite } from './favorite.js';
 import { toApiError } from './errors.js';
-import { icon, comicUrl, openPanel, closePanel, tagLinks, applySettings, toast, holdRetry, errorRef } from './ui.js';
+import { icon, comicUrl, openPanel, closePanel, tagLinks, applySettings, toast, holdRetry, errorRef, onRestore } from './ui.js';
 import { t, pageTitle } from './i18n.js';
 export async function initReader() {
   const comic=await api.getComic(new URLSearchParams(location.search).get('comic'));
@@ -77,5 +77,7 @@ export async function initReader() {
   });
   window.addEventListener('hashchange',()=>navigate(new URLSearchParams(location.hash.slice(1)).get('page')??1));
   document.querySelector('#comic-image').addEventListener('error',()=>showPageError(null));
-  render();connectFavorite(document.querySelector('#reader-favorite'),comic.id);
+  render();
+  const favorite=connectFavorite(document.querySelector('#reader-favorite'),comic.id);
+  onRestore(()=>favorite.refresh()); // 頁碼在網址 hash 上不會變舊，只要重抓收藏狀態
 }

@@ -13,14 +13,32 @@ export const comicUrl = id => `comic.html?comic=${encodeURIComponent(id)}`;
 export const readerUrl = (id, page = 1) => `reader.html?comic=${encodeURIComponent(id)}#page=${page}`;
 // tag 為 { id, name, label }：查詢送 id，tag_name 只用來顯示標題（帶類型，例如 artist:xxx）
 export const tagUrl = tag => `./?tag=${encodeURIComponent(tag.id)}&tag_name=${encodeURIComponent(tag.label ?? tag.name)}`;
-const stored = loadStored('moye:settings', {});
 // 每頁漫畫數設定以 5 為單位（5–100）
 const PER_PAGE_STEP = 5, PER_PAGE_MIN = 5, PER_PAGE_MAX = 100;
 const snapPerPage = value => Math.min(PER_PAGE_MAX, Math.max(PER_PAGE_MIN, Math.round(value / PER_PAGE_STEP) * PER_PAGE_STEP));
 const darkQuery = globalThis.matchMedia?.('(prefers-color-scheme: dark)');
 const colors = ['purple', 'blue', 'green', 'rose', 'amber'];
 // locale：'auto'（跟隨瀏覽器）或 LOCALES 裡的語言
-export const settings = { hand:stored?.hand === 'left' ? 'left' : 'right',theme:['light','dark'].includes(stored?.theme) ? stored.theme : 'auto',width:stored?.width === 'wide' ? 'wide' : 'normal',accent:colors.includes(stored?.accent) ? stored.accent : 'purple',protect:stored?.protect === 'on' ? 'on' : 'off',chineseFlag:typeof stored?.chineseFlag === 'string' && Object.hasOwn(CHINESE_FLAGS,stored.chineseFlag) ? stored.chineseFlag : 'cn',perPage:Number.isInteger(stored?.perPage) && stored.perPage >= PER_PAGE_MIN && stored.perPage <= PER_PAGE_MAX && stored.perPage % PER_PAGE_STEP === 0 ? stored.perPage : null,locale:Object.hasOwn(LOCALES,stored?.locale ?? '') ? stored.locale : 'auto' };
+// 解析 moye:settings：不合法或缺少的值一律用預設值。初始化和從 bfcache 解凍時共用
+export const parseSettings = raw => ({ hand:raw?.hand === 'left' ? 'left' : 'right',theme:['light','dark'].includes(raw?.theme) ? raw.theme : 'auto',width:raw?.width === 'wide' ? 'wide' : 'normal',accent:colors.includes(raw?.accent) ? raw.accent : 'purple',protect:raw?.protect === 'on' ? 'on' : 'off',chineseFlag:typeof raw?.chineseFlag === 'string' && Object.hasOwn(CHINESE_FLAGS,raw.chineseFlag) ? raw.chineseFlag : 'cn',perPage:Number.isInteger(raw?.perPage) && raw.perPage >= PER_PAGE_MIN && raw.perPage <= PER_PAGE_MAX && raw.perPage % PER_PAGE_STEP === 0 ? raw.perPage : null,locale:Object.hasOwn(LOCALES,raw?.locale ?? '') ? raw.locale : 'auto' });
+export const settings = parseSettings(loadStored('moye:settings', {}));
+// 從 bfcache 解凍時重讀設定（可能在別頁改過）：先讀到新值再套用，applySettings 寫回的才不會是舊值。
+// 介面語言變了回傳 'reload'（整頁文字要重畫），否則回傳 { perPageChanged } 讓清單頁自己決定要不要重載
+export function restoreSettings() {
+  const next = parseSettings(loadStored('moye:settings', {}));
+  if (next.locale !== settings.locale) return 'reload';
+  const perPageChanged = next.perPage !== settings.perPage;
+  Object.assign(settings, next); applySettings(); refreshFlags();
+  return { perPageChanged };
+}
+// 解凍時要做的事：各頁初始化時登記，app.js 在 pageshow（persisted）時依序執行
+const restoreHooks = [];
+export const onRestore = hook => { restoreHooks.push(hook); };
+export async function runRestoreHooks(result) {
+  for (const hook of restoreHooks) {
+    try { await hook(result); } catch (error) { console.error(error); } // 單一 hook 出錯不影響其他 hook
+  }
+}
 // theme 為 auto 時跟隨系統的深色模式設定
 export const resolvedTheme = () => settings.theme === 'auto' ? (darkQuery?.matches ? 'dark' : 'light') : settings.theme;
 // 目前登入的帳號（app.js 透過 mountUI 傳入）；登入頁為 null
@@ -174,6 +192,7 @@ function mountSearch(form) {
   input.addEventListener('click', update);
   input.addEventListener('keyup', event => { if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) update(); });
   input.addEventListener('blur', close);
+  addEventListener('pagehide', close); // 離開前收起，從 bfcache 解凍回來時才不會還開著
   input.addEventListener('keydown', event => {
     if (list.hidden || event.isComposing) return; // 輸入法選字中的 Enter 不處理
     const last = hints.length - 1;
@@ -226,5 +245,7 @@ export function mountUI(user = null) {
     event.preventDefault();
     saveSettings({...draft});
   });
+  // 離開前收起設定面板（丟掉未儲存的 draft）和 toast，從 bfcache 解凍回來時才不會還開著
+  addEventListener('pagehide',()=>{const panel=document.querySelector('#panel');if(panel?.open)panel.close();draft=null;clearTimeout(toastTimer);document.querySelector('#toast')?.classList.remove('visible');});
   const panel=document.querySelector('#panel');panel.addEventListener('click',event=>{if(event.target===panel){const rect=panel.getBoundingClientRect();if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)closePanel();}});
 }
