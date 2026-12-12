@@ -43,6 +43,7 @@ async fn run() -> anyhow::Result<()> {
         // axum 0.8 的路徑參數使用 {id}，舊的 :id 寫法會在啟動時 panic
         .route("/api/comics/{id}", get(Event::get_comic_by_id))
         .route("/api/comics/{id}/pages/{page}", get(Event::get_page))
+        .route("/api/search", get(Event::search))
         .route("/api/auth/register", post(Auth::register))
         .route("/api/auth/login", post(Auth::login))
         .route("/api/auth/logout", post(Auth::logout))
