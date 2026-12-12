@@ -12,7 +12,7 @@ test('navigation clamps at cover and last page and rejects malformed page values
 });
 test('validates comic metadata page_count and rejects unsafe image protocols', () => {
   const meta={id:'a',title:'A',tags:['x'],cover:demoComic.cover,page_count:8};
-  assert.deepEqual(validateComic(meta),{...meta,tags:[{id:'x',name:'x'}],chapterTitle:undefined});
+  assert.deepEqual(validateComic(meta),{...meta,tags:[{id:'x',type:'',name:'x',label:'x'}],chapterTitle:undefined});
   for(const page_count of [0,-1,2.5,'3',null,undefined]) assert.throws(()=>validateComic({...meta,page_count}));
   assert.throws(()=>validateComic({...meta,tags:[{}]}));assert.throws(()=>validateComic({...meta,cover:{src:'javascript:alert(1)'}}));
   assert.equal(validateImage(demoComic.pages[0]),demoComic.pages[0]);
@@ -72,9 +72,11 @@ test('favorite API calls rely on the login session and never send a user name', 
   await remote.listComics();assert.equal(calls.at(-1).url,'/api/comics?page=1&per_page=25');
 });
 test('backend Tag objects are shown by name, numeric ids become strings, chapter_title maps to chapterTitle', () => {
-  const raw={id:4303123,title:'A',cover:demoComic.cover,page_count:3,chapter_title:'第一話',tags:[{id:1,t_type:'tag',name:'full color',url:'/tag/full-color/',count:10},'日常']};
+  const raw={id:4303123,title:'A',cover:demoComic.cover,page_count:3,chapter_title:'第一話',tags:[{id:1,t_type:'tag',name:'full color',url:'/tag/full-color/',count:10},{id:2,t_type:'artist',name:'aoi',url:'/artist/aoi/',count:3},'日常',{id:3,t_type:'circle',name:'new type',url:'/circle/x/',count:1},{id:4,t_type:'language',name:'chinese',url:'/language/chinese/',count:9},{id:5,t_type:'group',name:'blue',url:'/group/blue/',count:2},{id:6,t_type:'artist',name:'mika',url:'/artist/mika/',count:1}]};
   const comic=validateComic(raw);
-  assert.equal(comic.id,'4303123');assert.deepEqual(comic.tags,[{id:'1',name:'full color'},{id:'日常',name:'日常'}]);assert.equal(comic.chapterTitle,'第一話');
+  assert.equal(comic.id,'4303123');// 有類型的標籤排前面：artist → group → … → language，未知類型其後，一般標籤最後；同類維持原順序
+  assert.deepEqual(comic.tags.map(tag=>tag.label),['artist:aoi','artist:mika','group:blue','language:chinese','circle:new type','full color','日常']);
+  assert.deepEqual(comic.tags[0],{id:'2',type:'artist',name:'aoi',label:'artist:aoi'});assert.deepEqual(comic.tags.at(-2),{id:'1',type:'',name:'full color',label:'full color'});assert.equal(comic.chapterTitle,'第一話');
   assert.throws(()=>validateComic({...raw,tags:[{id:1,name:5}]}));assert.throws(()=>validateComic({...raw,tags:[{name:'no id'}]}));assert.throws(()=>validateComic({...raw,id:-1}));assert.throws(()=>validateComic({...raw,id:1.5}));
 });
 test('six languages map to flags; unknown or malformed languages show nothing', () => {

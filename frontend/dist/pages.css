@@ -114,3 +114,12 @@ body[data-view="logs"][data-theme="dark"]{--warn:#e8b65a}
 .log-empty{margin:0;padding:48px 16px;text-align:center;font-size:12px;color:var(--muted)}
 .empty-state code{font-size:12px;padding:2px 6px;border-radius:4px;background:var(--bg);user-select:all}
 @media(max-width:700px){.logs-heading{flex-direction:column;gap:12px}.logs-heading h1{font-size:23px}.logs-status{margin:0}.logs-actions{width:100%;justify-content:space-between}.log-viewport{height:max(300px,calc(100dvh - 470px))}.log-row{grid-template-columns:auto minmax(0,1fr);gap:2px 10px;padding:6px 12px}.log-message{grid-column:1/-1}}
+/* 有類型的標籤：「type:」前綴依類型上色並加粗，邊框是同色的淡色；明亮／深色各一組顏色 */
+.tag{gap:0}
+.tag[data-type]{--tag-color:var(--ink);border-color:color-mix(in srgb,var(--tag-color) 35%,var(--line))}
+.tag-type{color:var(--tag-color);font-weight:700}
+.tag[data-type="artist"]{--tag-color:#be185d}.tag[data-type="group"]{--tag-color:#6d28d9}.tag[data-type="parody"]{--tag-color:#0369a1}
+.tag[data-type="character"]{--tag-color:#047857}.tag[data-type="language"]{--tag-color:#b45309}.tag[data-type="category"]{--tag-color:#475569}
+body[data-theme="dark"] .tag[data-type="artist"]{--tag-color:#f9a8d4}body[data-theme="dark"] .tag[data-type="group"]{--tag-color:#c4b5fd}body[data-theme="dark"] .tag[data-type="parody"]{--tag-color:#7dd3fc}
+body[data-theme="dark"] .tag[data-type="character"]{--tag-color:#6ee7b7}body[data-theme="dark"] .tag[data-type="language"]{--tag-color:#fcd34d}body[data-theme="dark"] .tag[data-type="category"]{--tag-color:#cbd5e1}
+.tag[data-type]:hover{border-color:var(--tag-color)}

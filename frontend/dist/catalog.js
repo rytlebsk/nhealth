@@ -38,14 +38,14 @@ export async function initCatalog() {
     ? t("catalog.tagTitle", { name: tagName })
     : t(favorites ? "catalog.favorites" : "catalog.all");
   document.querySelector("#catalog-title").textContent = title;
-  document.title = pageTitle(`${tag ? `# ${tagName}` : title}${page > 1 ? ` · ${t("catalog.pageN", { page })}` : ""}`);
+  document.title = pageTitle(`${tag ? tagName : title}${page > 1 ? ` · ${t("catalog.pageN", { page })}` : ""}`);
   document
     .querySelector(favorites ? "#favorites-filter" : "#all-filter")
     .setAttribute("aria-current", "page");
   if (tag) {
     const filter = document.querySelector("#tag-filter");
     filter.hidden = false;
-    filter.innerHTML = `# ${escape(tagName)} <a href="./" aria-label="${t("catalog.clearTag")}">×</a>`;
+    filter.innerHTML = `${escape(tagName)} <a href="./" aria-label="${t("catalog.clearTag")}">×</a>`;
   }
   const container = document.querySelector("#catalog-content");
   try {

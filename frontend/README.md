@@ -88,7 +88,7 @@ window.MOYE_CONFIG = {
 
 `comicSummary` 至少包含 `id`、`title`、`cover.src`。
 
-`tags` 可以是字串，或後端的 Tag 物件 `{ "id", "t_type", "name", "url", "count" }`；前端統一成 `{ id, name }`，畫面顯示 `name`，點標籤時以 **id** 查詢：主頁網址 `?tag=<id>&tag_name=<name>`（`tag_name` 只用於標題），請求 `/api/comics?tag=<id>&page=…&per_page=…`。字串標籤（示範資料）以名稱兼作 id。`id` 可為字串或非負整數（前端轉成字串），`chapter_title` 會當作 `chapterTitle`。
+`tags` 可以是字串，或後端的 Tag 物件 `{ "id", "t_type", "name", "url", "count" }`；前端統一成 `{ id, type, name, label }`，點標籤時以 **id** 查詢：主頁網址 `?tag=<id>&tag_name=<label>`（`tag_name` 只用於標題）。`t_type` 不是 `tag` 的標籤顯示成 `type:name`（例如 `artist:aoi`），`type:` 前綴依類型上色並加粗，邊框為同色淡色，並排在一般標籤前面，順序為 artist → group → parody → character → language → category → 其他新類型 → 一般標籤（同類保留後端順序）。顏色（明亮／深色）：artist `#be185d`／`#f9a8d4`、group `#6d28d9`／`#c4b5fd`、parody `#0369a1`／`#7dd3fc`、character `#047857`／`#6ee7b7`、language `#b45309`／`#fcd34d`、category `#475569`／`#cbd5e1`、其他新類型用文字色，定義在 `pages.css`，請求 `/api/comics?tag=<id>&page=…&per_page=…`。字串標籤（示範資料）以名稱兼作 id。`id` 可為字串或非負整數（前端轉成字串），`chapter_title` 會當作 `chapterTitle`。
 
 `language`（漫畫清單與漫畫資料皆可附）會在主頁卡片標題旁顯示國旗，資料頁顯示國旗與語言名稱。支援 `japanese` 🇯🇵、`english` 🇬🇧、`chinese` 🇨🇳（閱讀設定「中文國旗」可自由選擇：中華人民共和國 🇨🇳、中華民國 🇹🇼、大清黃龍旗、北洋五色旗；後兩者沒有 emoji：黃龍旗使用 `dist/assets/dragon_flag.png`，五色旗以內嵌 SVG 繪製；保護模式不會模糊國旗。存於 `moye:settings.chineseFlag`，值為 `cn`／`tw`／`qing`／`beiyang`）、`ukrainian` 🇺🇦、`hebrew` 🇮🇱、`arabic` 🇸🇦（不分大小寫），其他值不顯示。對照表在 `dist/language.js`；國旗字型使用 Google Fonts 的 Noto Color Emoji（Windows 內建字型不畫國旗，離線時會退回兩個字母）。
 

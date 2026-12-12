@@ -10,8 +10,8 @@ export const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&
 export const safeImage = value => { try { const url = new URL(value, location.href); return ['https:', 'http:'].includes(url.protocol) ? escape(url.href) : ''; } catch { return ''; } };
 export const comicUrl = id => `comic.html?comic=${encodeURIComponent(id)}`;
 export const readerUrl = (id, page = 1) => `reader.html?comic=${encodeURIComponent(id)}#page=${page}`;
-// tag 為 { id, name }：查詢送 id，tag_name 只用來顯示標題
-export const tagUrl = tag => `./?tag=${encodeURIComponent(tag.id)}&tag_name=${encodeURIComponent(tag.name)}`;
+// tag 為 { id, name, label }：查詢送 id，tag_name 只用來顯示標題（帶類型，例如 artist:xxx）
+export const tagUrl = tag => `./?tag=${encodeURIComponent(tag.id)}&tag_name=${encodeURIComponent(tag.label ?? tag.name)}`;
 const stored = loadStored('moye:settings', {});
 // 每頁漫畫數設定以 5 為單位（5–100）
 const PER_PAGE_STEP = 5, PER_PAGE_MIN = 5, PER_PAGE_MAX = 100;
@@ -60,7 +60,8 @@ export function showError(container, raw) {
   container.innerHTML = `<div class="empty-state" role="alert"><h2>${title}</h2><p>${escape(error.message)}</p>${error.retryable ? `<button class="primary-button" data-ui="reload">${t('common.reload')}</button> ` : ''}<a class="${error.retryable ? 'quiet-button' : 'primary-button'}" href="./">${t('common.backHome')}</a>${errorRef(error)}</div>`;
   if (error.retryable) holdRetry(container.querySelector('[data-ui="reload"]'), error.retryAfter);
 }
-export function tagLinks(tags) { return `<div class="tags">${tags.map(tag=>`<a class="tag" href="${escape(tagUrl(tag))}">${escape(tag.name)}</a>`).join('')}</div>`; }
+// 有類型的標籤：「type:」前綴依類型上色並加粗（顏色規範在 pages.css），名稱維持一般樣式
+export function tagLinks(tags) { return `<div class="tags">${tags.map(tag=>`<a class="tag" href="${escape(tagUrl(tag))}"${tag.type ? ` data-type="${escape(tag.type)}"` : ''}>${tag.type ? `<span class="tag-type">${escape(tag.type)}:</span>` : ''}${escape(tag.name)}</a>`).join('')}</div>`; }
 // 設定面板的暫存值：調整時只改 draft，按「儲存設定」才一次套用
 let draft = null;
 function segmented(key, label, options, current = draft[key]) { return `<div class="segmented" role="group" aria-label="${label}">${options.map(([value,name])=>`<button type="button" data-setting="${key}" data-value="${value}" aria-pressed="${String(current)===String(value)}">${name}</button>`).join('')}</div>`; }
